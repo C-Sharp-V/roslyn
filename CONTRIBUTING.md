@@ -1,3 +1,5 @@
+> **Note:** This file contains the general guidance of Microsoft for the original Roslyn repository. For any concern specific to the C#V fork, please open an [issue](https://github.com/C-Sharp-V/roslyn/issues).
+
 # Contributing to Roslyn
 
 One of the easiest ways to contribute is to participate in discussions on GitHub issues. You can also contribute by submitting pull requests with code changes.
