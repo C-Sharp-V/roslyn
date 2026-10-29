@@ -1,3 +1,5 @@
+> **Note:** This file contains the general guidance of Microsoft for the original Roslyn repository. To report a vulnerability specific to the C#V fork, please use [private vulnerability reporting](https://github.com/C-Sharp-V/roslyn/security/advisories/new) rather than a public issue. For any other concern specific to the fork, please open an [issue](https://github.com/C-Sharp-V/roslyn/issues).
+
 # Security Policy
 
 ## Supported Versions
