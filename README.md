@@ -1,6 +1,6 @@
 # C#V - Roslyn
 
-This repository contains a fork of the .NET [Roslyn][] compiler.
+This repository contains a fork of the .NET [Roslyn][] compiler. The README of the original repository is in [Roslyn.README.md](Roslyn.README.md).
 
 ## Requirements
 
