@@ -115,7 +115,7 @@ This fork differs from the original repository in the following ways:
 
 ## New features
 
-So far, nothing.
++ The `result` keyword, as specified [here](/C-Sharp-V/Doc/ResultKeyword-Specification.md).
 
 [Roslyn]: https://github.com/dotnet/roslyn
 [Dev Drive]: https://learn.microsoft.com/windows/dev-drive/
