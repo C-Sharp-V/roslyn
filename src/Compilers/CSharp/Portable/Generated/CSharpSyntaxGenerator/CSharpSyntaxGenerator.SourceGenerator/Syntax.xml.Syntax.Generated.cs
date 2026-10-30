@@ -2072,6 +2072,46 @@ public sealed partial class FieldExpressionSyntax : ExpressionSyntax
     public FieldExpressionSyntax WithToken(SyntaxToken token) => Update(token);
 }
 
+/// <summary>Class which represents the syntax node for a result expression, the value returned by a method in the condition of a postcondition.</summary>
+/// <remarks>
+/// <para>This node is associated with the following syntax kinds:</para>
+/// <list type="bullet">
+/// <item><description><see cref="SyntaxKind.ResultExpression"/></description></item>
+/// </list>
+/// </remarks>
+public sealed partial class ResultExpressionSyntax : ExpressionSyntax
+{
+
+    internal ResultExpressionSyntax(InternalSyntax.CSharpSyntaxNode green, SyntaxNode? parent, int position)
+      : base(green, parent, position)
+    {
+    }
+
+    /// <summary>SyntaxToken representing the result keyword.</summary>
+    public SyntaxToken Token => new SyntaxToken(this, ((InternalSyntax.ResultExpressionSyntax)this.Green).token, Position, 0);
+
+    internal override SyntaxNode? GetNodeSlot(int index) => null;
+
+    internal override SyntaxNode? GetCachedSlot(int index) => null;
+
+    public override void Accept(CSharpSyntaxVisitor visitor) => visitor.VisitResultExpression(this);
+    public override TResult? Accept<TResult>(CSharpSyntaxVisitor<TResult> visitor) where TResult : default => visitor.VisitResultExpression(this);
+
+    public ResultExpressionSyntax Update(SyntaxToken token)
+    {
+        if (token != this.Token)
+        {
+            var newNode = SyntaxFactory.ResultExpression(token);
+            var annotations = GetAnnotations();
+            return annotations?.Length > 0 ? newNode.WithAnnotations(annotations) : newNode;
+        }
+
+        return this;
+    }
+
+    public ResultExpressionSyntax WithToken(SyntaxToken token) => Update(token);
+}
+
 /// <summary>Class which represents the syntax node for MakeRef expression.</summary>
 /// <remarks>
 /// <para>This node is associated with the following syntax kinds:</para>

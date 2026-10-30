@@ -26,7 +26,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         /// to produce diagnostics and to replace source crefs with documentation comment IDs.
         /// </summary>
         [DebuggerDisplay("{GetDebuggerDisplay(),nq}")]
-        private class DocumentationCommentWalker : CSharpSyntaxWalker
+        private partial class DocumentationCommentWalker : CSharpSyntaxWalker
         {
             private readonly CSharpCompilation _compilation;
             private readonly BindingDiagnosticBag _diagnostics;
@@ -190,6 +190,12 @@ namespace Microsoft.CodeAnalysis.CSharp
                     BindName(nameAttr, binder, _memberSymbol, ref _documentedParameters, ref _documentedTypeParameters, _diagnostics);
 
                     // Do descend - we still need to write out the tokens of the attribute.
+                }
+                else if (diagnose && nodeKind is SyntaxKind.XmlElementStartTag or SyntaxKind.XmlEmptyElement)
+                {
+                    CheckPostconditionCondition(node);
+
+                    // Do descend - we still need to write out the tokens of the element.
                 }
 
                 // NOTE: if we're recording any include element nodes (i.e. if includeElementsNodes is non-null),

@@ -781,6 +781,7 @@ expression
   | ref_expression
   | ref_type_expression
   | ref_value_expression
+  | result_expression
   | size_of_expression
   | stack_alloc_array_creation_expression
   | switch_expression
@@ -1126,6 +1127,10 @@ ref_type_expression
 
 ref_value_expression
   : '__refvalue' '(' expression ',' type ')'
+  ;
+
+result_expression
+  : 'result'
   ;
 
 size_of_expression
