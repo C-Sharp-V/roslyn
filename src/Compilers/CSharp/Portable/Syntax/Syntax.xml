@@ -925,6 +925,21 @@
       <summary>Creates a FieldExpressionSyntax node.</summary>
     </FactoryComment>
   </Node>
+  <Node Name="ResultExpressionSyntax" Base="ExpressionSyntax">
+    <Kind Name="ResultExpression"/>
+    <Field Name="Token" Type="SyntaxToken">
+      <Kind Name="ResultKeyword"/>
+      <PropertyComment>
+        <summary>SyntaxToken representing the result keyword.</summary>
+      </PropertyComment>
+    </Field>
+    <TypeComment>
+      <summary>Class which represents the syntax node for a result expression, the value returned by a method in the condition of a postcondition.</summary>
+    </TypeComment>
+    <FactoryComment>
+      <summary>Creates a ResultExpressionSyntax node.</summary>
+    </FactoryComment>
+  </Node>
   <Node Name="MakeRefExpressionSyntax" Base="ExpressionSyntax">
     <Kind Name="MakeRefExpression"/>
     <Field Name="Keyword" Type="SyntaxToken">

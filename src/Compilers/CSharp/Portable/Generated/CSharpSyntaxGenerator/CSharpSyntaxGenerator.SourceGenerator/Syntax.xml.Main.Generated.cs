@@ -129,6 +129,9 @@ public partial class CSharpSyntaxVisitor<TResult>
     /// <summary>Called when the visitor visits a FieldExpressionSyntax node.</summary>
     public virtual TResult? VisitFieldExpression(FieldExpressionSyntax node) => this.DefaultVisit(node);
 
+    /// <summary>Called when the visitor visits a ResultExpressionSyntax node.</summary>
+    public virtual TResult? VisitResultExpression(ResultExpressionSyntax node) => this.DefaultVisit(node);
+
     /// <summary>Called when the visitor visits a MakeRefExpressionSyntax node.</summary>
     public virtual TResult? VisitMakeRefExpression(MakeRefExpressionSyntax node) => this.DefaultVisit(node);
 
@@ -885,6 +888,9 @@ public partial class CSharpSyntaxVisitor
     /// <summary>Called when the visitor visits a FieldExpressionSyntax node.</summary>
     public virtual void VisitFieldExpression(FieldExpressionSyntax node) => this.DefaultVisit(node);
 
+    /// <summary>Called when the visitor visits a ResultExpressionSyntax node.</summary>
+    public virtual void VisitResultExpression(ResultExpressionSyntax node) => this.DefaultVisit(node);
+
     /// <summary>Called when the visitor visits a MakeRefExpressionSyntax node.</summary>
     public virtual void VisitMakeRefExpression(MakeRefExpressionSyntax node) => this.DefaultVisit(node);
 
@@ -1639,6 +1645,9 @@ public partial class CSharpSyntaxRewriter : CSharpSyntaxVisitor<SyntaxNode?>
         => node.Update(VisitToken(node.Token));
 
     public override SyntaxNode? VisitFieldExpression(FieldExpressionSyntax node)
+        => node.Update(VisitToken(node.Token));
+
+    public override SyntaxNode? VisitResultExpression(ResultExpressionSyntax node)
         => node.Update(VisitToken(node.Token));
 
     public override SyntaxNode? VisitMakeRefExpression(MakeRefExpressionSyntax node)
@@ -3018,6 +3027,17 @@ public static partial class SyntaxFactory
     /// <summary>Creates a new FieldExpressionSyntax instance.</summary>
     public static FieldExpressionSyntax FieldExpression()
         => SyntaxFactory.FieldExpression(SyntaxFactory.Token(SyntaxKind.FieldKeyword));
+
+    /// <summary>Creates a new ResultExpressionSyntax instance.</summary>
+    public static ResultExpressionSyntax ResultExpression(SyntaxToken token)
+    {
+        if (token.Kind() != SyntaxKind.ResultKeyword) throw new ArgumentException(nameof(token));
+        return (ResultExpressionSyntax)Syntax.InternalSyntax.SyntaxFactory.ResultExpression((Syntax.InternalSyntax.SyntaxToken)token.Node!).CreateRed();
+    }
+
+    /// <summary>Creates a new ResultExpressionSyntax instance.</summary>
+    public static ResultExpressionSyntax ResultExpression()
+        => SyntaxFactory.ResultExpression(SyntaxFactory.Token(SyntaxKind.ResultKeyword));
 
     /// <summary>Creates a new MakeRefExpressionSyntax instance.</summary>
     public static MakeRefExpressionSyntax MakeRefExpression(SyntaxToken keyword, SyntaxToken openParenToken, ExpressionSyntax expression, SyntaxToken closeParenToken)

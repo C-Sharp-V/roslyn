@@ -436,6 +436,12 @@ namespace Microsoft.CodeAnalysis.CSharp
         [Experimental("RSEXPERIMENTAL006", UrlFormat = "https://github.com/dotnet/roslyn/issues/82789")]
         SafeKeyword = 8454,
 
+        // C#V: the last value before ElifKeyword, so that new contextual keywords of Roslyn, numbered from UnionKeyword
+        // upward, do not collide with it. It is not returned by SyntaxFacts.GetContextualKeywordKind(string): the parser
+        // creates it only in the condition of a postcondition.
+        /// <summary>Represents <see langword="result"/>.</summary>
+        ResultKeyword = 8466,
+
         // when adding a contextual keyword following functions must be adapted:
         // <see cref="SyntaxFacts.GetContextualKeywordKinds()"/>
         // <see cref="SyntaxFacts.IsContextualKeyword(SyntaxKind)"/>
@@ -952,5 +958,8 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         [Experimental("RSEXPERIMENTAL006", UrlFormat = "https://github.com/dotnet/roslyn/issues/82567")]
         UnionDeclaration = 9082,
+
+        // C#V: far from the last value of Roslyn, so that new kinds of Roslyn do not collide with it.
+        ResultExpression = 9500,
     }
 }
