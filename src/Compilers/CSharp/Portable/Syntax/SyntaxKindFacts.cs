@@ -1243,6 +1243,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                     yield return (SyntaxKind)i;
                 }
             }
+
+            // C#V: ResultKeyword is not in the range above, see its declaration.
+            yield return SyntaxKind.ResultKeyword;
         }
 
         public static bool IsContextualKeyword(SyntaxKind kind)
@@ -1297,6 +1300,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 case SyntaxKind.FileKeyword:
                 case SyntaxKind.AllowsKeyword:
                 case SyntaxKind.ExtensionKeyword:
+                case SyntaxKind.ResultKeyword:
                     return true;
                 default:
                     return false;
@@ -1875,6 +1879,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                     return "allows";
                 case SyntaxKind.ExtensionKeyword:
                     return "extension";
+                case SyntaxKind.ResultKeyword:
+                    return "result";
                 default:
                     return string.Empty;
             }

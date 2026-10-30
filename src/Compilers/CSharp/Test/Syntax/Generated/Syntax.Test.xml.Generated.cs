@@ -124,6 +124,9 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
         private static Syntax.InternalSyntax.FieldExpressionSyntax GenerateFieldExpression()
             => InternalSyntaxFactory.FieldExpression(InternalSyntaxFactory.Token(SyntaxKind.FieldKeyword));
 
+        private static Syntax.InternalSyntax.ResultExpressionSyntax GenerateResultExpression()
+            => InternalSyntaxFactory.ResultExpression(InternalSyntaxFactory.Token(SyntaxKind.ResultKeyword));
+
         private static Syntax.InternalSyntax.MakeRefExpressionSyntax GenerateMakeRefExpression()
             => InternalSyntaxFactory.MakeRefExpression(InternalSyntaxFactory.Token(SyntaxKind.MakeRefKeyword), InternalSyntaxFactory.Token(SyntaxKind.OpenParenToken), GenerateIdentifierName(), InternalSyntaxFactory.Token(SyntaxKind.CloseParenToken));
 
@@ -1177,6 +1180,16 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
             var node = GenerateFieldExpression();
 
             Assert.Equal(SyntaxKind.FieldKeyword, node.Token.Kind);
+
+            AttachAndCheckDiagnostics(node);
+        }
+
+        [Fact]
+        public void TestResultExpressionFactoryAndProperties()
+        {
+            var node = GenerateResultExpression();
+
+            Assert.Equal(SyntaxKind.ResultKeyword, node.Token.Kind);
 
             AttachAndCheckDiagnostics(node);
         }
@@ -4915,6 +4928,32 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
         public void TestFieldExpressionIdentityRewriter()
         {
             var oldNode = GenerateFieldExpression();
+            var rewriter = new IdentityRewriter();
+            var newNode = rewriter.Visit(oldNode);
+
+            Assert.Same(oldNode, newNode);
+        }
+
+        [Fact]
+        public void TestResultExpressionTokenDeleteRewriter()
+        {
+            var oldNode = GenerateResultExpression();
+            var rewriter = new TokenDeleteRewriter();
+            var newNode = rewriter.Visit(oldNode);
+
+            if(!oldNode.IsMissing)
+            {
+                Assert.NotEqual(oldNode, newNode);
+            }
+
+            Assert.NotNull(newNode);
+            Assert.True(newNode.IsMissing, "No tokens => missing");
+        }
+
+        [Fact]
+        public void TestResultExpressionIdentityRewriter()
+        {
+            var oldNode = GenerateResultExpression();
             var rewriter = new IdentityRewriter();
             var newNode = rewriter.Visit(oldNode);
 
@@ -10474,6 +10513,9 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
         private static FieldExpressionSyntax GenerateFieldExpression()
             => SyntaxFactory.FieldExpression(SyntaxFactory.Token(SyntaxKind.FieldKeyword));
 
+        private static ResultExpressionSyntax GenerateResultExpression()
+            => SyntaxFactory.ResultExpression(SyntaxFactory.Token(SyntaxKind.ResultKeyword));
+
         private static MakeRefExpressionSyntax GenerateMakeRefExpression()
             => SyntaxFactory.MakeRefExpression(SyntaxFactory.Token(SyntaxKind.MakeRefKeyword), SyntaxFactory.Token(SyntaxKind.OpenParenToken), GenerateIdentifierName(), SyntaxFactory.Token(SyntaxKind.CloseParenToken));
 
@@ -11527,6 +11569,16 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
             var node = GenerateFieldExpression();
 
             Assert.Equal(SyntaxKind.FieldKeyword, node.Token.Kind());
+            var newNode = node.WithToken(node.Token);
+            Assert.Equal(node, newNode);
+        }
+
+        [Fact]
+        public void TestResultExpressionFactoryAndProperties()
+        {
+            var node = GenerateResultExpression();
+
+            Assert.Equal(SyntaxKind.ResultKeyword, node.Token.Kind());
             var newNode = node.WithToken(node.Token);
             Assert.Equal(node, newNode);
         }
@@ -15265,6 +15317,32 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
         public void TestFieldExpressionIdentityRewriter()
         {
             var oldNode = GenerateFieldExpression();
+            var rewriter = new IdentityRewriter();
+            var newNode = rewriter.Visit(oldNode);
+
+            Assert.Same(oldNode, newNode);
+        }
+
+        [Fact]
+        public void TestResultExpressionTokenDeleteRewriter()
+        {
+            var oldNode = GenerateResultExpression();
+            var rewriter = new TokenDeleteRewriter();
+            var newNode = rewriter.Visit(oldNode);
+
+            if(!oldNode.IsMissing)
+            {
+                Assert.NotEqual(oldNode, newNode);
+            }
+
+            Assert.NotNull(newNode);
+            Assert.True(newNode.IsMissing, "No tokens => missing");
+        }
+
+        [Fact]
+        public void TestResultExpressionIdentityRewriter()
+        {
+            var oldNode = GenerateResultExpression();
             var rewriter = new IdentityRewriter();
             var newNode = rewriter.Visit(oldNode);
 

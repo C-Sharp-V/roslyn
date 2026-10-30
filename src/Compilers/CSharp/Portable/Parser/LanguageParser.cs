@@ -31,6 +31,10 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
         private int _recursionDepth;
         private TerminatorState _termState; // Resettable
 
+        // C#V: whether the text is the condition of a postcondition, where result is a keyword. It is set before parsing and
+        // does not change during the parse, so it is not part of ResetPoint.
+        private bool _isInResultKeywordContext;
+
         // NOTE: If you add new state, you should probably add it to ResetPoint as well.
 
         internal LanguageParser(
@@ -6066,6 +6070,22 @@ parse_member_name:;
                 IsFeatureEnabled(MessageID.IDS_FeatureFieldKeyword);
         }
 
+        // C#V: result is recognized by its text, since it is not in SyntaxFacts.GetContextualKeywordKind. The text of @result
+        // starts with @, so it stays an identifier.
+        private bool IsCurrentTokenResultInKeywordContext()
+        {
+            return _isInResultKeywordContext &&
+                CurrentToken.Kind == SyntaxKind.IdentifierToken &&
+                CurrentToken.Text == SyntaxFacts.GetText(SyntaxKind.ResultKeyword);
+        }
+
+        private static SyntaxToken ConvertToResultKeyword(SyntaxToken identifier)
+        {
+            var keyword = SyntaxFactory.Token(identifier.LeadingTrivia.Node, SyntaxKind.ResultKeyword, identifier.TrailingTrivia.Node);
+            var diagnostics = identifier.GetDiagnostics();
+            return diagnostics is { Length: > 0 } ? keyword.WithDiagnosticsGreen(diagnostics) : keyword;
+        }
+
         private TypeParameterListSyntax ParseTypeParameterList()
         {
             if (this.CurrentToken.Kind != SyntaxKind.LessThanToken)
@@ -11011,6 +11031,15 @@ done:
                 static @this => @this.CreateMissingIdentifierName());
         }
 
+        /// <summary>
+        /// C#V: parses the condition of a postcondition, where <c>result</c> is a keyword.
+        /// </summary>
+        internal ExpressionSyntax ParsePostconditionCondition()
+        {
+            _isInResultKeywordContext = true;
+            return ParseExpression();
+        }
+
         private ExpressionSyntax ParseExpressionCore()
         {
             return this.ParseSubExpression(Precedence.Expression);
@@ -11269,6 +11298,7 @@ done:
                 case SyntaxKind.ElementAccessExpression:
                 case SyntaxKind.FalseLiteralExpression:
                 case SyntaxKind.FieldExpression:
+                case SyntaxKind.ResultExpression:
                 case SyntaxKind.GenericName:
                 case SyntaxKind.IdentifierName:
                 case SyntaxKind.ImplicitArrayCreationExpression:
@@ -11953,6 +11983,10 @@ done:
                                 else if (IsCurrentTokenFieldInKeywordContext() && PeekToken(1).Kind != SyntaxKind.ColonColonToken)
                                 {
                                     return _syntaxFactory.FieldExpression(this.EatContextualToken(SyntaxKind.FieldKeyword));
+                                }
+                                else if (IsCurrentTokenResultInKeywordContext() && PeekToken(1).Kind != SyntaxKind.ColonColonToken)
+                                {
+                                    return _syntaxFactory.ResultExpression(ConvertToResultKeyword(this.EatToken()));
                                 }
                                 else
                                 {

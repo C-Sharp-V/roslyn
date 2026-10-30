@@ -1,1 +1,13 @@
-
+Microsoft.CodeAnalysis.CSharp.SyntaxKind.ResultExpression = 9500 -> Microsoft.CodeAnalysis.CSharp.SyntaxKind
+Microsoft.CodeAnalysis.CSharp.SyntaxKind.ResultKeyword = 8466 -> Microsoft.CodeAnalysis.CSharp.SyntaxKind
+Microsoft.CodeAnalysis.CSharp.Syntax.ResultExpressionSyntax
+Microsoft.CodeAnalysis.CSharp.Syntax.ResultExpressionSyntax.Token.get -> Microsoft.CodeAnalysis.SyntaxToken
+Microsoft.CodeAnalysis.CSharp.Syntax.ResultExpressionSyntax.Update(Microsoft.CodeAnalysis.SyntaxToken token) -> Microsoft.CodeAnalysis.CSharp.Syntax.ResultExpressionSyntax!
+Microsoft.CodeAnalysis.CSharp.Syntax.ResultExpressionSyntax.WithToken(Microsoft.CodeAnalysis.SyntaxToken token) -> Microsoft.CodeAnalysis.CSharp.Syntax.ResultExpressionSyntax!
+override Microsoft.CodeAnalysis.CSharp.CSharpSyntaxRewriter.VisitResultExpression(Microsoft.CodeAnalysis.CSharp.Syntax.ResultExpressionSyntax! node) -> Microsoft.CodeAnalysis.SyntaxNode?
+override Microsoft.CodeAnalysis.CSharp.Syntax.ResultExpressionSyntax.Accept(Microsoft.CodeAnalysis.CSharp.CSharpSyntaxVisitor! visitor) -> void
+override Microsoft.CodeAnalysis.CSharp.Syntax.ResultExpressionSyntax.Accept<TResult>(Microsoft.CodeAnalysis.CSharp.CSharpSyntaxVisitor<TResult>! visitor) -> TResult?
+static Microsoft.CodeAnalysis.CSharp.SyntaxFactory.ResultExpression() -> Microsoft.CodeAnalysis.CSharp.Syntax.ResultExpressionSyntax!
+static Microsoft.CodeAnalysis.CSharp.SyntaxFactory.ResultExpression(Microsoft.CodeAnalysis.SyntaxToken token) -> Microsoft.CodeAnalysis.CSharp.Syntax.ResultExpressionSyntax!
+virtual Microsoft.CodeAnalysis.CSharp.CSharpSyntaxVisitor.VisitResultExpression(Microsoft.CodeAnalysis.CSharp.Syntax.ResultExpressionSyntax! node) -> void
+virtual Microsoft.CodeAnalysis.CSharp.CSharpSyntaxVisitor<TResult>.VisitResultExpression(Microsoft.CodeAnalysis.CSharp.Syntax.ResultExpressionSyntax! node) -> TResult?
