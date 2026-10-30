@@ -3266,6 +3266,71 @@ internal sealed partial class FieldExpressionSyntax : ExpressionSyntax
         => new FieldExpressionSyntax(this.Kind, this.token, GetDiagnostics(), annotations);
 }
 
+/// <summary>Class which represents the syntax node for a result expression, the value returned by a method in the condition of a postcondition.</summary>
+internal sealed partial class ResultExpressionSyntax : ExpressionSyntax
+{
+    internal readonly SyntaxToken token;
+
+    internal ResultExpressionSyntax(SyntaxKind kind, SyntaxToken token, DiagnosticInfo[]? diagnostics, SyntaxAnnotation[]? annotations)
+      : base(kind, diagnostics, annotations)
+    {
+        this.SlotCount = 1;
+        this.AdjustFlagsAndWidth(token);
+        this.token = token;
+    }
+
+    internal ResultExpressionSyntax(SyntaxKind kind, SyntaxToken token, SyntaxFactoryContext context)
+      : base(kind)
+    {
+        this.SetFactoryContext(context);
+        this.SlotCount = 1;
+        this.AdjustFlagsAndWidth(token);
+        this.token = token;
+    }
+
+    internal ResultExpressionSyntax(SyntaxKind kind, SyntaxToken token)
+      : base(kind)
+    {
+        this.SlotCount = 1;
+        this.AdjustFlagsAndWidth(token);
+        this.token = token;
+    }
+
+    /// <summary>SyntaxToken representing the result keyword.</summary>
+    public SyntaxToken Token => this.token;
+
+    internal override GreenNode? GetSlot(int index)
+        => index == 0 ? this.token : null;
+
+    internal override SyntaxNode CreateRed(SyntaxNode? parent, int position) => new CSharp.Syntax.ResultExpressionSyntax(this, parent, position);
+
+    public override void Accept(CSharpSyntaxVisitor visitor) => visitor.VisitResultExpression(this);
+    public override TResult Accept<TResult>(CSharpSyntaxVisitor<TResult> visitor) => visitor.VisitResultExpression(this);
+
+    public ResultExpressionSyntax Update(SyntaxToken token)
+    {
+        if (token != this.Token)
+        {
+            var newNode = SyntaxFactory.ResultExpression(token);
+            var diags = GetDiagnostics();
+            if (diags?.Length > 0)
+                newNode = newNode.WithDiagnosticsGreen(diags);
+            var annotations = GetAnnotations();
+            if (annotations?.Length > 0)
+                newNode = newNode.WithAnnotationsGreen(annotations);
+            return newNode;
+        }
+
+        return this;
+    }
+
+    internal override GreenNode SetDiagnostics(DiagnosticInfo[]? diagnostics)
+        => new ResultExpressionSyntax(this.Kind, this.token, diagnostics, GetAnnotations());
+
+    internal override GreenNode SetAnnotations(SyntaxAnnotation[]? annotations)
+        => new ResultExpressionSyntax(this.Kind, this.token, GetDiagnostics(), annotations);
+}
+
 /// <summary>Class which represents the syntax node for MakeRef expression.</summary>
 internal sealed partial class MakeRefExpressionSyntax : ExpressionSyntax
 {
@@ -27058,6 +27123,7 @@ internal partial class CSharpSyntaxVisitor<TResult>
     public virtual TResult VisitBaseExpression(BaseExpressionSyntax node) => this.DefaultVisit(node);
     public virtual TResult VisitLiteralExpression(LiteralExpressionSyntax node) => this.DefaultVisit(node);
     public virtual TResult VisitFieldExpression(FieldExpressionSyntax node) => this.DefaultVisit(node);
+    public virtual TResult VisitResultExpression(ResultExpressionSyntax node) => this.DefaultVisit(node);
     public virtual TResult VisitMakeRefExpression(MakeRefExpressionSyntax node) => this.DefaultVisit(node);
     public virtual TResult VisitRefTypeExpression(RefTypeExpressionSyntax node) => this.DefaultVisit(node);
     public virtual TResult VisitRefValueExpression(RefValueExpressionSyntax node) => this.DefaultVisit(node);
@@ -27310,6 +27376,7 @@ internal partial class CSharpSyntaxVisitor
     public virtual void VisitBaseExpression(BaseExpressionSyntax node) => this.DefaultVisit(node);
     public virtual void VisitLiteralExpression(LiteralExpressionSyntax node) => this.DefaultVisit(node);
     public virtual void VisitFieldExpression(FieldExpressionSyntax node) => this.DefaultVisit(node);
+    public virtual void VisitResultExpression(ResultExpressionSyntax node) => this.DefaultVisit(node);
     public virtual void VisitMakeRefExpression(MakeRefExpressionSyntax node) => this.DefaultVisit(node);
     public virtual void VisitRefTypeExpression(RefTypeExpressionSyntax node) => this.DefaultVisit(node);
     public virtual void VisitRefValueExpression(RefValueExpressionSyntax node) => this.DefaultVisit(node);
@@ -27636,6 +27703,9 @@ internal partial class CSharpSyntaxRewriter : CSharpSyntaxVisitor<CSharpSyntaxNo
         => node.Update((SyntaxToken)Visit(node.Token));
 
     public override CSharpSyntaxNode VisitFieldExpression(FieldExpressionSyntax node)
+        => node.Update((SyntaxToken)Visit(node.Token));
+
+    public override CSharpSyntaxNode VisitResultExpression(ResultExpressionSyntax node)
         => node.Update((SyntaxToken)Visit(node.Token));
 
     public override CSharpSyntaxNode VisitMakeRefExpression(MakeRefExpressionSyntax node)
@@ -29258,6 +29328,26 @@ internal partial class ContextAwareSyntax
         if (cached != null) return (FieldExpressionSyntax)cached;
 
         var result = new FieldExpressionSyntax(SyntaxKind.FieldExpression, token, this.context);
+        if (hash >= 0)
+        {
+            SyntaxNodeCache.AddNode(result, hash);
+        }
+
+        return result;
+    }
+
+    public ResultExpressionSyntax ResultExpression(SyntaxToken token)
+    {
+#if DEBUG
+        if (token == null) throw new ArgumentNullException(nameof(token));
+        if (token.Kind != SyntaxKind.ResultKeyword) throw new ArgumentException(nameof(token));
+#endif
+
+        int hash;
+        var cached = CSharpSyntaxNodeCache.TryGetNode((int)SyntaxKind.ResultExpression, token, this.context, out hash);
+        if (cached != null) return (ResultExpressionSyntax)cached;
+
+        var result = new ResultExpressionSyntax(SyntaxKind.ResultExpression, token, this.context);
         if (hash >= 0)
         {
             SyntaxNodeCache.AddNode(result, hash);
@@ -34657,6 +34747,26 @@ internal static partial class SyntaxFactory
         if (cached != null) return (FieldExpressionSyntax)cached;
 
         var result = new FieldExpressionSyntax(SyntaxKind.FieldExpression, token);
+        if (hash >= 0)
+        {
+            SyntaxNodeCache.AddNode(result, hash);
+        }
+
+        return result;
+    }
+
+    public static ResultExpressionSyntax ResultExpression(SyntaxToken token)
+    {
+#if DEBUG
+        if (token == null) throw new ArgumentNullException(nameof(token));
+        if (token.Kind != SyntaxKind.ResultKeyword) throw new ArgumentException(nameof(token));
+#endif
+
+        int hash;
+        var cached = SyntaxNodeCache.TryGetNode((int)SyntaxKind.ResultExpression, token, out hash);
+        if (cached != null) return (ResultExpressionSyntax)cached;
+
+        var result = new ResultExpressionSyntax(SyntaxKind.ResultExpression, token);
         if (hash >= 0)
         {
             SyntaxNodeCache.AddNode(result, hash);

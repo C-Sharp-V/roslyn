@@ -1770,6 +1770,22 @@ namespace Microsoft.CodeAnalysis.CSharp
         }
 
         /// <summary>
+        /// C#V: parses the condition of a postcondition, where <c>result</c> is a keyword.
+        /// </summary>
+        /// <param name="text">The text of the condition, with the XML entities decoded.</param>
+        /// <param name="options">The parse options of the syntax tree that contains the postcondition.</param>
+        internal static ExpressionSyntax ParsePostconditionCondition(string text, ParseOptions? options)
+        {
+            using (var lexer = MakeLexer(text, offset: 0, (CSharpParseOptions?)options))
+            using (var parser = MakeParser(lexer))
+            {
+                var node = parser.ParsePostconditionCondition();
+                node = parser.ConsumeUnexpectedTokens(node);
+                return CreateRed<ExpressionSyntax>(node, lexer.Options);
+            }
+        }
+
+        /// <summary>
         /// Parse a StatementSyntaxNode using grammar rule for statements.
         /// </summary>
         /// <param name="text">The text of the statement.</param>
