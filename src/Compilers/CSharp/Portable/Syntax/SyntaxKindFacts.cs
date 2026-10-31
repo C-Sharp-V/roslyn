@@ -690,6 +690,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                     return SyntaxKind.LogicalAndExpression;
                 case SyntaxKind.BarBarToken:
                     return SyntaxKind.LogicalOrExpression;
+                case SyntaxKind.ImpliesKeyword:
+                    return SyntaxKind.ImpliesExpression;
                 default:
                     return SyntaxKind.None;
             }
@@ -1249,7 +1251,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
             }
 
-            // C#V: ResultKeyword is not in the range above, see its declaration.
+            // C#V: ImpliesKeyword and ResultKeyword are not in the range above, see their declarations.
+            yield return SyntaxKind.ImpliesKeyword;
             yield return SyntaxKind.ResultKeyword;
         }
 
@@ -1308,6 +1311,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 case SyntaxKind.UnionKeyword:
                 case SyntaxKind.ClosedKeyword:
                 case SyntaxKind.SafeKeyword:
+                case SyntaxKind.ImpliesKeyword:
                 case SyntaxKind.ResultKeyword:
                     return true;
                 default:
@@ -1899,6 +1903,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                     return "closed";
                 case SyntaxKind.SafeKeyword:
                     return "safe";
+                case SyntaxKind.ImpliesKeyword:
+                    return "implies";
                 case SyntaxKind.ResultKeyword:
                     return "result";
                 default:
