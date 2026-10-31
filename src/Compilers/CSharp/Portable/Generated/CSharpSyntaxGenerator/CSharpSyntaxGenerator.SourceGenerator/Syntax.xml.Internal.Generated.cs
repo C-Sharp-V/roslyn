@@ -29028,7 +29028,8 @@ internal partial class ContextAwareSyntax
             case SyntaxKind.GreaterThanOrEqualExpression:
             case SyntaxKind.IsExpression:
             case SyntaxKind.AsExpression:
-            case SyntaxKind.CoalesceExpression: break;
+            case SyntaxKind.CoalesceExpression:
+            case SyntaxKind.ImpliesExpression: break;
             default: throw new ArgumentException(nameof(kind));
         }
 #if DEBUG
@@ -29057,7 +29058,8 @@ internal partial class ContextAwareSyntax
             case SyntaxKind.GreaterThanEqualsToken:
             case SyntaxKind.IsKeyword:
             case SyntaxKind.AsKeyword:
-            case SyntaxKind.QuestionQuestionToken: break;
+            case SyntaxKind.QuestionQuestionToken:
+            case SyntaxKind.ImpliesKeyword: break;
             default: throw new ArgumentException(nameof(operatorToken));
         }
         if (right == null) throw new ArgumentNullException(nameof(right));
@@ -34415,7 +34417,8 @@ internal static partial class SyntaxFactory
             case SyntaxKind.GreaterThanOrEqualExpression:
             case SyntaxKind.IsExpression:
             case SyntaxKind.AsExpression:
-            case SyntaxKind.CoalesceExpression: break;
+            case SyntaxKind.CoalesceExpression:
+            case SyntaxKind.ImpliesExpression: break;
             default: throw new ArgumentException(nameof(kind));
         }
 #if DEBUG
@@ -34444,7 +34447,8 @@ internal static partial class SyntaxFactory
             case SyntaxKind.GreaterThanEqualsToken:
             case SyntaxKind.IsKeyword:
             case SyntaxKind.AsKeyword:
-            case SyntaxKind.QuestionQuestionToken: break;
+            case SyntaxKind.QuestionQuestionToken:
+            case SyntaxKind.ImpliesKeyword: break;
             default: throw new ArgumentException(nameof(operatorToken));
         }
         if (right == null) throw new ArgumentNullException(nameof(right));

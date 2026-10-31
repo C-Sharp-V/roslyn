@@ -12455,6 +12455,17 @@ namespace Microsoft.CodeAnalysis.CSharp
             return result;
         }
 
+        /// <summary>
+        /// C#V: the operands are analyzed by the base class, with the right operand in the state after the left operand
+        /// when true. The result is of type bool.
+        /// </summary>
+        public override BoundNode? VisitImpliesOperator(BoundImpliesOperator node)
+        {
+            base.VisitImpliesOperator(node);
+            SetNotNullResult(node);
+            return null;
+        }
+
         public override BoundNode? VisitIsOperator(BoundIsOperator node)
         {
             Debug.Assert(!this.IsConditionalState);

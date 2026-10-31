@@ -424,9 +424,14 @@ namespace Microsoft.CodeAnalysis.CSharp
         /// <summary>Represents <see langword="extension"/>.</summary>
         ExtensionKeyword = 8451,
 
-        // C#V: the last value before ElifKeyword, so that new contextual keywords of Roslyn, numbered upward from the
-        // value after ExtensionKeyword, do not collide with it. It is not returned by SyntaxFacts.GetContextualKeywordKind(string): the parser
-        // creates it only in the condition of a postcondition.
+        // C#V: just below ResultKeyword, for the same reason. It is not returned by SyntaxFacts.GetContextualKeywordKind(string):
+        // the parser creates it only for the operator of an ImpliesExpression.
+        /// <summary>Represents <see langword="implies"/>.</summary>
+        ImpliesKeyword = 8465,
+
+        // C#V: the last value before ElifKeyword, so that new contextual keywords of Roslyn, numbered upward from the value
+        // after ExtensionKeyword, do not collide with it. It is not returned by SyntaxFacts.GetContextualKeywordKind(string): the
+        // parser creates it only in the condition of a postcondition.
         /// <summary>Represents <see langword="result"/>.</summary>
         ResultKeyword = 8466,
 
@@ -941,5 +946,8 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         // C#V: far from the last value of Roslyn, so that new kinds of Roslyn do not collide with it.
         ResultExpression = 9500,
+
+        // C#V: after ResultExpression.
+        ImpliesExpression = 9501,
     }
 }

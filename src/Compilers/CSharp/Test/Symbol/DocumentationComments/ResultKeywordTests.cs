@@ -477,6 +477,34 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
 
         #endregion
 
+        #region Implies operator
+
+        [Fact]
+        public void ImpliesOperator()
+        {
+            // C#V: the implies operator combines with result, as described in C-Sharp-V/Doc/ImpliesOperator-Specification.md.
+            var comp = CreateCompilationWithPostconditions(MethodSource("result implies b", "bool M(bool b) => b;"));
+            comp.VerifyDiagnostics();
+        }
+
+        [Fact]
+        public void ImpliesOperator_Errors()
+        {
+            var comp = CreateCompilationWithPostconditions(MethodSource("b implies result", "void M(bool b) { }"));
+            comp.VerifyDiagnostics(
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(ConditionLine, ConditionColumn + 10));
+
+            comp = CreateCompilationWithPostconditions(MethodSource("result implies nameof(result) != null", "bool M() => true;"));
+            comp.VerifyDiagnostics(
+                Diagnostic(ErrorCode.ERR_ExpressionHasNoName, "result").WithLocation(ConditionLine, ConditionColumn + 22));
+
+            comp = CreateCompilationWithPostconditions(MethodSource("b implies nameof(result.Length) != null", "string M(bool b) => null;"));
+            comp.VerifyDiagnostics(
+                Diagnostic(ErrorCode.ERR_SubexpressionNotInNameof, "result").WithLocation(ConditionLine, ConditionColumn + 17));
+        }
+
+        #endregion
+
         #region Contextual keyword table
 
         [Fact]

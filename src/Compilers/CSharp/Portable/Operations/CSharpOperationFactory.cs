@@ -127,6 +127,8 @@ namespace Microsoft.CodeAnalysis.Operations
                 case BoundKind.BinaryOperator:
                 case BoundKind.UserDefinedConditionalLogicalOperator:
                     return CreateBoundBinaryOperatorBase((BoundBinaryOperatorBase)boundNode);
+                case BoundKind.ImpliesOperator:
+                    return CreateBoundImpliesOperatorOperation((BoundImpliesOperator)boundNode);
                 case BoundKind.TupleBinaryOperator:
                     return CreateBoundTupleBinaryOperatorOperation((BoundTupleBinaryOperator)boundNode);
                 case BoundKind.ConditionalOperator:
@@ -1547,6 +1549,23 @@ namespace Microsoft.CodeAnalysis.Operations
                 IOperation right,
                 (CSharpOperationFactory @this, InterpolatedStringHandlerData _) arg)
                 => arg.@this.CreateBoundBinaryOperatorOperation(boundBinaryOperator, left, right);
+        }
+
+        /// <summary>
+        /// C#V: the implies operator is a binary operation of its own kind, as described in
+        /// C-Sharp-V/Doc/ImpliesOperator-Specification.md. Its operands are converted to bool.
+        /// </summary>
+        private IBinaryOperation CreateBoundImpliesOperatorOperation(BoundImpliesOperator boundImpliesOperator)
+        {
+            IOperation left = Create(boundImpliesOperator.Left);
+            IOperation right = Create(boundImpliesOperator.Right);
+            SyntaxNode syntax = boundImpliesOperator.Syntax;
+            ITypeSymbol? type = boundImpliesOperator.GetPublicTypeSymbol();
+            ConstantValue? constantValue = boundImpliesOperator.ConstantValueOpt;
+            bool isImplicit = boundImpliesOperator.WasCompilerGenerated;
+            return new BinaryOperation(BinaryOperatorKind.Implies, left, right, isLifted: false, isChecked: false, isCompareText: false,
+                                       operatorMethod: null, constrainedToType: null, unaryOperatorMethod: null,
+                                       _semanticModel, syntax, type, constantValue, isImplicit);
         }
 
         private ITupleBinaryOperation CreateBoundTupleBinaryOperatorOperation(BoundTupleBinaryOperator boundTupleBinaryOperator)

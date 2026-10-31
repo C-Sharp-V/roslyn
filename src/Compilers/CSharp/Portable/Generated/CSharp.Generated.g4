@@ -845,7 +845,7 @@ object_creation_expression
   ;
 
 binary_expression
-  : expression ('+' | '-' | '*' | '/' | '%' | '<<' | '>>' | '>>>' | '||' | '&&' | '|' | '&' | '^' | '==' | '!=' | '<' | '<=' | '>' | '>=' | 'is' | 'as' | '??') expression
+  : expression ('+' | '-' | '*' | '/' | '%' | '<<' | '>>' | '>>>' | '||' | '&&' | '|' | '&' | '^' | '==' | '!=' | '<' | '<=' | '>' | '>=' | 'is' | 'as' | '??' | 'implies') expression
   ;
 
 cast_expression
@@ -1724,6 +1724,7 @@ operator_token
   | '??'
   | '??='
   | 'as'
+  | 'implies'
   | 'is'
   | '^'
   | '^='

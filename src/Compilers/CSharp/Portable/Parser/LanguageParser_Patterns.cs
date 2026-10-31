@@ -123,7 +123,8 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
                 default:
                     return false;
                 case SyntaxKind.IdentifierToken:
-                    bool result = this.IsTrueIdentifier();
+                    // C#V: `M(out a implies b)` is the implies operator, not the declaration of a variable called implies.
+                    bool result = this.IsTrueIdentifier() && !IsImpliesOperatorInsteadOfIdentifier(whenIsKeyword: false, inPattern: false);
                     this.EatToken();
                     return result;
                 case SyntaxKind.OpenParenToken:
@@ -393,7 +394,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
             bool looksLikeCast()
             {
                 using var _ = this.GetDisposableResetPoint(resetOnDispose: true);
-                return this.ScanCast(forPattern: true);
+                return this.ScanCast(forPattern: true, inSwitchArmPattern);
             }
         }
 
@@ -408,6 +409,10 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
         {
             if (CurrentToken.Kind == SyntaxKind.IdentifierToken)
             {
+                // C#V: `x is T implies y` is the implies operator, not a variable called implies.
+                if (IsImpliesOperatorInsteadOfIdentifier(whenIsKeyword: whenIsKeyword, inPattern: true))
+                    return false;
+
                 switch (CurrentToken.ContextualKind)
                 {
                     case SyntaxKind.WhenKeyword:

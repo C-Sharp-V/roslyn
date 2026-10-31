@@ -2777,7 +2777,8 @@ public static partial class SyntaxFactory
             case SyntaxKind.GreaterThanOrEqualExpression:
             case SyntaxKind.IsExpression:
             case SyntaxKind.AsExpression:
-            case SyntaxKind.CoalesceExpression: break;
+            case SyntaxKind.CoalesceExpression:
+            case SyntaxKind.ImpliesExpression: break;
             default: throw new ArgumentException(nameof(kind));
         }
         if (left == null) throw new ArgumentNullException(nameof(left));
@@ -2804,7 +2805,8 @@ public static partial class SyntaxFactory
             case SyntaxKind.GreaterThanEqualsToken:
             case SyntaxKind.IsKeyword:
             case SyntaxKind.AsKeyword:
-            case SyntaxKind.QuestionQuestionToken: break;
+            case SyntaxKind.QuestionQuestionToken:
+            case SyntaxKind.ImpliesKeyword: break;
             default: throw new ArgumentException(nameof(operatorToken));
         }
         if (right == null) throw new ArgumentNullException(nameof(right));
@@ -2840,6 +2842,7 @@ public static partial class SyntaxFactory
             SyntaxKind.IsExpression => SyntaxKind.IsKeyword,
             SyntaxKind.AsExpression => SyntaxKind.AsKeyword,
             SyntaxKind.CoalesceExpression => SyntaxKind.QuestionQuestionToken,
+            SyntaxKind.ImpliesExpression => SyntaxKind.ImpliesKeyword,
             _ => throw new ArgumentOutOfRangeException(),
         };
 
