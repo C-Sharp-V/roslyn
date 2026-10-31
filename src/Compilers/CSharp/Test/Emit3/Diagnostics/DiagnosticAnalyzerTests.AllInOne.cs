@@ -33,8 +33,9 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
             CreateCompilationWithMscorlib461(source).VerifyAnalyzerDiagnostics(new[] { analyzer }, options);
             analyzer.VerifyAllAnalyzerMembersWereCalled();
             analyzer.VerifyAnalyzeSymbolCalledForAllSymbolKinds();
-            // C#V: ResultExpression only appears in the condition of a postcondition, never in code.
-            analyzer.VerifyAnalyzeNodeCalledForAllSyntaxKinds([SyntaxKind.ResultExpression]);
+            // C#V: ResultExpression only appears in the condition of a postcondition, never in code. ImpliesExpression is a C#V
+            // extension, which this C# source does not use.
+            analyzer.VerifyAnalyzeNodeCalledForAllSyntaxKinds([SyntaxKind.ResultExpression, SyntaxKind.ImpliesExpression]);
             analyzer.VerifyOnCodeBlockCalledForAllSymbolAndMethodKinds(symbolKindsWithNoCodeBlocks);
         }
 

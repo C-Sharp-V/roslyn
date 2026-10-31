@@ -6173,11 +6173,52 @@ parse_member_name:;
                 CurrentToken.Text == SyntaxFacts.GetText(SyntaxKind.ResultKeyword);
         }
 
-        private static SyntaxToken ConvertToResultKeyword(SyntaxToken identifier)
+        // C#V: converts an identifier recognized by its text, such as result or implies, to the keyword of the given kind.
+        private static SyntaxToken ConvertIdentifierToKeyword(SyntaxToken identifier, SyntaxKind kind)
         {
-            var keyword = SyntaxFactory.Token(identifier.LeadingTrivia.Node, SyntaxKind.ResultKeyword, identifier.TrailingTrivia.Node);
+            var keyword = SyntaxFactory.Token(identifier.LeadingTrivia.Node, kind, identifier.TrailingTrivia.Node);
             var diagnostics = identifier.GetDiagnostics();
             return diagnostics is { Length: > 0 } ? keyword.WithDiagnosticsGreen(diagnostics) : keyword;
+        }
+
+        // C#V: implies is recognized by its text, since it is not in SyntaxFacts.GetContextualKeywordKind. The text of @implies
+        // starts with @, so it stays an identifier. After a complete operand, implies is the operator, as described in
+        // C-Sharp-V/Doc/ImpliesOperator-Specification.md.
+        private bool IsCurrentTokenImpliesIdentifier()
+        {
+            return CurrentToken.Kind == SyntaxKind.IdentifierToken &&
+                CurrentToken.Text == SyntaxFacts.GetText(SyntaxKind.ImpliesKeyword);
+        }
+
+        /// <summary>
+        /// C#V: where the current token could be an identifier after a complete expression, such as the name of a variable
+        /// being declared or the operand of a cast, tells whether it is the implies operator instead, from the token that
+        /// follows it. This keeps the meaning of the code where implies is an identifier, as for the pattern combinators and
+        /// and or.
+        /// </summary>
+        /// <param name="whenIsKeyword">True in a case label or a switch expression arm, where when starts the when clause.</param>
+        /// <param name="inPattern">True in a pattern, where and and or are pattern combinators.</param>
+        private bool IsImpliesOperatorInsteadOfIdentifier(bool whenIsKeyword, bool inPattern)
+        {
+            if (!IsCurrentTokenImpliesIdentifier())
+                return false;
+
+            var nextToken = this.PeekToken(1);
+
+            if (whenIsKeyword && nextToken.ContextualKind == SyntaxKind.WhenKeyword)
+                return false;
+
+            if (inPattern && nextToken.ContextualKind is SyntaxKind.AndKeyword or SyntaxKind.OrKeyword)
+                return false;
+
+            // A binary operator after the name of a variable is valid, even if its token can also start an expression, as in
+            // `x is T implies & y`. A dot cannot start an expression, except as part of a range operator.
+            if (SyntaxFacts.IsBinaryExpression(nextToken.Kind) || nextToken.Kind == SyntaxKind.DotToken)
+                return false;
+
+            using var _ = this.GetDisposableResetPoint(resetOnDispose: true);
+            this.EatToken();
+            return CanStartExpression();
         }
 
         private TypeParameterListSyntax ParseTypeParameterList()
@@ -11281,6 +11322,7 @@ done:
                 case SyntaxKind.UnsignedRightShiftAssignmentExpression:
                 case SyntaxKind.CoalesceAssignmentExpression:
                 case SyntaxKind.CoalesceExpression:
+                case SyntaxKind.ImpliesExpression:
                     return true;
                 default:
                     return false;
@@ -11293,6 +11335,8 @@ done:
             Assignment = Expression,
             Lambda = Assignment, // "The => operator has the same precedence as assignment (=) and is right-associative."
             Conditional,
+            // C#V: the implies operator, between ?: and ??, as described in C-Sharp-V/Doc/ImpliesOperator-Specification.md.
+            Implies,
             Coalescing,
             ConditionalOr,
             ConditionalAnd,
@@ -11337,6 +11381,8 @@ done:
                 case SyntaxKind.UnsignedRightShiftAssignmentExpression:
                 case SyntaxKind.CoalesceAssignmentExpression:
                     return Precedence.Assignment;
+                case SyntaxKind.ImpliesExpression:
+                    return Precedence.Implies;
                 case SyntaxKind.CoalesceExpression:
                 case SyntaxKind.ThrowExpression:
                     return Precedence.Coalescing;
@@ -11879,6 +11925,9 @@ done:
             if (token1Kind == SyntaxKind.WithKeyword && this.PeekToken(1).Kind == SyntaxKind.OpenBraceToken)
                 return (token1Kind, SyntaxKind.WithExpression);
 
+            if (IsCurrentTokenImpliesIdentifier())
+                return (SyntaxKind.ImpliesKeyword, SyntaxKind.ImpliesExpression);
+
             // Something that doesn't expand the current expression we're looking at.  Bail out and see if we
             // can end with a conditional expression.
             return (SyntaxKind.None, SyntaxKind.None);
@@ -11917,6 +11966,11 @@ done:
                     token1.GetLeadingTrivia(),
                     operatorTokenKind,
                     token3.GetTrailingTrivia());
+            }
+            else if (operatorTokenKind is SyntaxKind.ImpliesKeyword)
+            {
+                // C#V: implies is not a contextual keyword for EatContextualToken, see IsCurrentTokenImpliesIdentifier.
+                return ConvertIdentifierToKeyword(this.EatToken(), SyntaxKind.ImpliesKeyword);
             }
             else
             {
@@ -12106,7 +12160,7 @@ done:
                                 }
                                 else if (IsCurrentTokenResultInKeywordContext() && PeekToken(1).Kind != SyntaxKind.ColonColonToken)
                                 {
-                                    return _syntaxFactory.ResultExpression(ConvertToResultKeyword(this.EatToken()));
+                                    return _syntaxFactory.ResultExpression(ConvertIdentifierToKeyword(this.EatToken(), SyntaxKind.ResultKeyword));
                                 }
                                 else
                                 {
@@ -13034,6 +13088,10 @@ done:
             }
 
             this.EatToken();
+
+            // C#V: `(a) implies b` is the implies operator, not a cast of a variable called implies.
+            if (IsImpliesOperatorInsteadOfIdentifier(whenIsKeyword: inSwitchArmPattern, inPattern: forPattern))
+                return false;
 
             if (forPattern && this.CurrentToken.Kind == SyntaxKind.IdentifierToken)
             {

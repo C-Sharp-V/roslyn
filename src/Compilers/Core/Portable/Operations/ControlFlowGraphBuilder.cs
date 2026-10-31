@@ -2165,11 +2165,16 @@ namespace Microsoft.CodeAnalysis.FlowAnalysis
             {
                 case BinaryOperatorKind.ConditionalOr:
                 case BinaryOperatorKind.ConditionalAnd:
+                case BinaryOperatorKind.Implies:
                     return true;
             }
 
             return false;
         }
+
+        // C#V: `a implies b` is lowered as `!a || b`, so the branch on its left operand has the opposite sense.
+        private static bool HasNegatedLeftOperand(IBinaryOperation operation)
+            => operation.OperatorKind == BinaryOperatorKind.Implies;
 
         public override IOperation VisitBinaryOperator(IBinaryOperation operation, int? captureIdForResult)
         {
@@ -2281,6 +2286,7 @@ namespace Microsoft.CodeAnalysis.FlowAnalysis
             switch (binOp.OperatorKind)
             {
                 case BinaryOperatorKind.ConditionalOr:
+                case BinaryOperatorKind.Implies:
                     // Rewrite (a || b) as ~(~a && ~b)
                     return !sense;
 
@@ -2681,7 +2687,7 @@ namespace Microsoft.CodeAnalysis.FlowAnalysis
             ref BasicBlockBuilder? lazyFallThrough = ref stopValue ? ref fallToTrueOpt : ref fallToFalseOpt;
             bool newFallThroughBlock = (lazyFallThrough == null);
 
-            VisitConditionalBranch(condition.LeftOperand, ref lazyFallThrough, stopSense);
+            VisitConditionalBranch(condition.LeftOperand, ref lazyFallThrough, stopSense != HasNegatedLeftOperand(condition));
 
             var resultCaptureRegion = CurrentRegionRequired;
             int captureId = captureIdForResult ?? GetNextCaptureId(resultCaptureRegion);
@@ -2826,7 +2832,7 @@ oneMoreTime:
                                         // Note, operations are pushed to the stack in opposite order
                                         stack.Push((null, fallThrough, true)); // This is a special entry to indicate that it is time to append the fallThrough block
                                         stack.Push((skipParenthesized(binOp.RightOperand), top.dest, top.jumpIfTrue));
-                                        stack.Push((skipParenthesized(binOp.LeftOperand), fallThrough, !top.jumpIfTrue));
+                                        stack.Push((skipParenthesized(binOp.LeftOperand), fallThrough, !top.jumpIfTrue != HasNegatedLeftOperand(binOp)));
                                     }
                                     else
                                     {
@@ -2835,7 +2841,7 @@ oneMoreTime:
 
                                         // Note, operations are pushed to the stack in opposite order
                                         stack.Push((skipParenthesized(binOp.RightOperand), top.dest, top.jumpIfTrue));
-                                        stack.Push((skipParenthesized(binOp.LeftOperand), top.dest, top.jumpIfTrue));
+                                        stack.Push((skipParenthesized(binOp.LeftOperand), top.dest, top.jumpIfTrue != HasNegatedLeftOperand(binOp)));
                                     }
                                 }
                                 else if (stack.Count == 0 && ReferenceEquals(dest, top.dest))

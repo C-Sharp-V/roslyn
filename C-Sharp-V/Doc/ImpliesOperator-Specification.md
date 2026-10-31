@@ -70,11 +70,16 @@ Other languages with this operator, such as Dafny and Eiffel, also give it lower
 
 Local declarations, such as `T implies = x;` or the declarations of `using` and `for` statements, are not affected: the parser recognizes them as declarations before it parses any expression.
 
-In C# without this operator, an identifier can otherwise directly follow a complete expression only when it is the name of a variable being declared: the designation of a pattern, as in `x is T implies`, or a declaration in a tuple, an `out` argument, a `foreach` statement, or a query. In these positions, the token that follows `implies` decides, as it does for the pattern combinators `and` and `or`:
-- If it is `)`, `]`, `}`, `,`, `;`, `?`, `:` or `=`, or any other token that cannot start an expression, `implies` is the name of the variable.
-- If it is the token of a binary operator, `implies` is the name of the variable, even if the token can also start an expression as a unary operator, as `-`, `+`, `&` and `*` can. For example, `x is T implies & y` keeps its meaning `(x is T implies) & y`. The combinators `and` and `or` follow the same rule, as in `e is int and && true`, which declares a variable `and`.
+In C# without this operator, an identifier can otherwise directly follow a complete expression in two cases:
+- It is the name of a variable being declared: the designation of a pattern, as in `x is T implies`, or a declaration in a tuple, an `out` argument, a `foreach` statement, or a query.
+- It is the operand of a cast, after a parenthesized expression that can be a type: `(T)implies` is a cast of the variable `implies`, and `(a) implies b` would be read the same way.
+
+In these positions, the token that follows `implies` decides, as it does for the pattern combinators `and` and `or`:
+- If it is `)`, `]`, `}`, `,`, `;`, `?`, `:` or `=`, or any other token that cannot start an expression, `implies` is an identifier.
+- If it is the token of a binary operator, `implies` is an identifier, even if the token can also start an expression as a unary operator, as `-`, `+`, `&` and `*` can. For example, `x is T implies & y` keeps its meaning `(x is T implies) & y`, and `(T)implies - b` keeps its meaning `((T)implies) - b`. The combinators `and` and `or` follow the same rule, as in `e is int and && true`, which declares a variable `and`. A `.` is treated the same way, since it cannot start an expression except as part of a range operator.
+- In a pattern, if it is `and` or `or`, `implies` is the name of the variable, and the combinator continues the pattern, as in `x is T implies and not null`.
 - In a `case` label of a `switch` statement or in an arm of a `switch` expression, if it is `when`, `implies` is the name of the variable, and `when` starts the `when` clause.
-- Otherwise, the token can start an expression, and `implies` is the operator.
+- Otherwise, the token can start an expression, and `implies` is the operator. For example, `(a) implies b` means `(a) implies b`, not a cast.
 
 For example:
 
@@ -86,6 +91,9 @@ For example:
 | `case string implies when implies.Length > 0:` | declares the variable `implies` |
 | `(string implies, int n) = t;` | declares the variables `implies` and `n` |
 | `foreach (string implies in list)` | declares the variable `implies` |
+| `x is T implies or U` | declares the variable `implies` |
+| `(a) implies b` | `(a) implies b` |
+| `(T)implies` | casts the variable `implies` |
 
 When `implies` is the operator, existing code is never affected: with the Roslyn compiler, the same code is a syntax error.
 
@@ -93,7 +101,7 @@ When `implies` is the operator, existing code is never affected: with the Roslyn
 
 `A implies B` is a `BinaryExpressionSyntax` of the new kind `SyntaxKind.ImpliesExpression`. Its `OperatorToken` is a token of the new kind `SyntaxKind.ImpliesKeyword`. Where `implies` is an identifier, it is an `IdentifierToken`, as with Roslyn.
 
-`SyntaxFacts` knows the new kinds: `GetText(SyntaxKind.ImpliesKeyword)` returns `implies`, `IsContextualKeyword` returns `true` for it, `GetContextualKeywordKinds` includes it, and `GetBinaryExpression` and `GetBinaryExpressionOperatorToken` map `ImpliesKeyword` and `ImpliesExpression` to each other.
+`SyntaxFacts` knows the new kinds: `GetText(SyntaxKind.ImpliesKeyword)` returns `implies`, `IsContextualKeyword` returns `true` for it, `GetContextualKeywordKinds` includes it, and `GetBinaryExpression(SyntaxKind.ImpliesKeyword)` returns `ImpliesExpression`. `SyntaxFactory.BinaryExpression(SyntaxKind.ImpliesExpression, left, right)` creates the `ImpliesKeyword` token.
 
 As with `result`, `implies` is not added to the table of contextual keywords that `SyntaxFacts.GetContextualKeywordKind` uses: `GetContextualKeywordKind("implies")` returns `SyntaxKind.None`, and an identifier `implies` has the contextual kind `SyntaxKind.IdentifierToken`. Otherwise, Roslyn would escape a name that is exactly `implies` as `@implies` where it builds names from source names, such as a parameter called `implies` in the metadata name of an extension block, and the same library would compile differently with the C#V and Roslyn compilers. The parser recognizes the operator by the text of the identifier token.
 
@@ -176,10 +184,10 @@ Note: the errors shown by the editor are only visual, and do not prevent the bui
 
 The operator touches the following parts of the compiler:
 - **Syntax**: `SyntaxKind.ImpliesKeyword = 8465`, in the free values before `ResultKeyword` (8466), and `SyntaxKind.ImpliesExpression = 9501`, after `ResultExpression` (9500). In `Syntax.xml`, `ImpliesExpression` is added to the kinds of `BinaryExpressionSyntax`, and `ImpliesKeyword` to the kinds of its `OperatorToken`, with the generated code that follows. The new `SyntaxKind` values are added to the public API of `Microsoft.CodeAnalysis.CSharp`, and `BinaryOperatorKind.Implies` to the public API of `Microsoft.CodeAnalysis`.
-- **Parser**: a new precedence level between `Conditional` and `Coalescing`, recognized in `GetExpressionOperatorTokenKindAndExpressionKind` by the text `implies` of an identifier token after a complete operand. The operator is right-associative. The rules of [Keyword or identifier](#keyword-or-identifier) are applied where the parser decides whether an identifier is the name of a variable, such as in `IsValidPatternDesignation`.
+- **Parser**: a new precedence level between `Conditional` and `Coalescing`, recognized in `GetExpressionOperatorTokenKindAndExpressionKind` by the text `implies` of an identifier token after a complete operand. The operator is right-associative. The rules of [Keyword or identifier](#keyword-or-identifier) are applied where the parser decides whether an identifier is the name of a variable or the operand of a cast: in `IsValidPatternDesignation`, `ScanDesignation` and `ScanCast`.
 - **Binding**: each operand is bound as a boolean expression, as the condition of an `if` statement is, which handles the conversions, `operator true`, `dynamic` and the errors. The result is a new bound node with two operands of type `bool`, and the type `bool`. Constant operands are folded.
 - **Flow analysis**: definite assignment and nullable analysis visit the new node as described in [Semantics](#semantics), with the right operand analyzed in the state after the left operand when true.
-- **Lowering**: the node is rewritten as `!A' || B'` before code generation, and as `OrElse(Not(A'), B')` in expression trees.
+- **Lowering**: the node is rewritten as `!A' || B'` by the local rewriter. This also gives `OrElse(Not(A'), B')` in expression trees, which are built after the local rewriter has run, from the nodes it produces.
 - **Operations**: the node is exposed as an `IBinaryOperation` of kind `BinaryOperatorKind.Implies`, and lowered to branches by the control flow graph builder.
 
 `BinaryOperatorKind.Implies` is a new public value in `Microsoft.CodeAnalysis`, the layer shared by C# and Visual Basic. Visual Basic never produces it. Its value is `0x100`, far from the existing values, so that a value added upstream after `UnsignedRightShift` (`0x19`) does not conflict with it. Code compiled against the official `Microsoft.CodeAnalysis` package cannot name it, and compares the numeric value instead, as it does for the other C#V kinds.
