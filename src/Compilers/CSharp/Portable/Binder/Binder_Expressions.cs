@@ -691,6 +691,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                         return BindConditionalLogicalOperator((BinaryExpressionSyntax)node, diagnostics);
                     case SyntaxKind.CoalesceExpression:
                         return BindNullCoalescingOperator((BinaryExpressionSyntax)node, diagnostics);
+                    case SyntaxKind.ImpliesExpression:
+                        return BindImpliesOperator((BinaryExpressionSyntax)node, diagnostics);
                     case SyntaxKind.ConditionalAccessExpression:
                         return BindConditionalAccessExpression((ConditionalAccessExpressionSyntax)node, diagnostics);
 

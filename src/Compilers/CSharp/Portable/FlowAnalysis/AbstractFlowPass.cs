@@ -2462,6 +2462,27 @@ namespace Microsoft.CodeAnalysis.CSharp
             return null;
         }
 
+        /// <summary>
+        /// C#V: the implies operator follows the rules of <c>!A || B</c>, as described in
+        /// C-Sharp-V/Doc/ImpliesOperator-Specification.md. Both operands are of type bool.
+        /// </summary>
+        public override BoundNode VisitImpliesOperator(BoundImpliesOperator node)
+        {
+            VisitCondition(node.Left);
+
+            var leftTrue = this.StateWhenTrue;
+            var leftFalse = this.StateWhenFalse;
+            SetState(leftTrue);
+
+            VisitCondition(node.Right);
+
+            var resultTrue = this.StateWhenTrue;
+            var resultFalse = this.StateWhenFalse;
+            Join(ref resultTrue, ref leftFalse);
+            SetConditionalState(resultTrue, resultFalse);
+            return null;
+        }
+
         private void VisitBinaryLogicalOperatorChildren(BoundExpression node)
         {
             // Do not blow the stack due to a deep recursion on the left.

@@ -1873,7 +1873,8 @@ endRegion:
 
                 case OperationKind.Binary:
                     var binary = (IBinaryOperation)n;
-                    return (binary.OperatorKind != Operations.BinaryOperatorKind.ConditionalAnd && binary.OperatorKind != Operations.BinaryOperatorKind.ConditionalOr) ||
+                    // C#V: the implies operator is lowered to branches, as the conditional operators are.
+                    return (binary.OperatorKind != Operations.BinaryOperatorKind.ConditionalAnd && binary.OperatorKind != Operations.BinaryOperatorKind.ConditionalOr && binary.OperatorKind != Operations.BinaryOperatorKind.Implies) ||
                             (binary.OperatorMethod == null &&
                              !ITypeSymbolHelpers.IsBooleanType(binary.Type) &&
                              !ITypeSymbolHelpers.IsNullableOfBoolean(binary.Type) &&

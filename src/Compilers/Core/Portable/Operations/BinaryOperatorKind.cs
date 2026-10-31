@@ -140,5 +140,11 @@ namespace Microsoft.CodeAnalysis.Operations
         /// Represents the <![CDATA['>>>']]> operator.
         /// </summary>
         UnsignedRightShift = 0x19,
+
+        // C#V: far from the last value of Roslyn, so that new kinds of Roslyn do not collide with it.
+        /// <summary>
+        /// Represents the C#V 'implies' operator, as described in C-Sharp-V/Doc/ImpliesOperator-Specification.md.
+        /// </summary>
+        Implies = 0x100,
     }
 }
