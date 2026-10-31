@@ -31,3 +31,5 @@ static Microsoft.CodeAnalysis.CSharp.SyntaxFactory.ResultExpression() -> Microso
 static Microsoft.CodeAnalysis.CSharp.SyntaxFactory.ResultExpression(Microsoft.CodeAnalysis.SyntaxToken token) -> Microsoft.CodeAnalysis.CSharp.Syntax.ResultExpressionSyntax!
 virtual Microsoft.CodeAnalysis.CSharp.CSharpSyntaxVisitor.VisitResultExpression(Microsoft.CodeAnalysis.CSharp.Syntax.ResultExpressionSyntax! node) -> void
 virtual Microsoft.CodeAnalysis.CSharp.CSharpSyntaxVisitor<TResult>.VisitResultExpression(Microsoft.CodeAnalysis.CSharp.Syntax.ResultExpressionSyntax! node) -> TResult?
+Microsoft.CodeAnalysis.CSharp.SyntaxKind.ImpliesExpression = 9501 -> Microsoft.CodeAnalysis.CSharp.SyntaxKind
+Microsoft.CodeAnalysis.CSharp.SyntaxKind.ImpliesKeyword = 8465 -> Microsoft.CodeAnalysis.CSharp.SyntaxKind
