@@ -6,7 +6,7 @@ This is the specification document for the `result` keyword, a C#V extension to 
 
 This section is informative only and provides context.
 
-In C#V, postconditions are boolean expressions that hold upon return of a method, if the code can be trusted.
+In C#V, postconditions are boolean expressions that hold upon return of a method, a constructor or a property accessor, if the code can be trusted.
 
 When a method returns, it is desirable to provide guarantees about the result, and to explain how the state of the object on which the method was executed changed. Consider for instance a factory method `Foo.CreateInstance`. Upon exit, assuming it didn't throw an exception such as `OutOfMemoryException`, the method returns a reference to an object, and never `null`.
 
@@ -14,7 +14,7 @@ To represent the returned value of a method in postconditions, C#V introduces th
 
 ## Detailed Design
 
-There is a new contextual keyword, `result`, which may be used within the `condition` attribute of the `<postcondition>` documentation tag of a method. On other members, such as a constructor or a property, the compiler does not check the condition, and the C#V analyzer reports the tag as not supported.
+There is a new contextual keyword, `result`, which may be used within the `condition` attribute of the `<postcondition>` documentation tag of a method, an instance constructor, including a primary constructor, a property or an indexer. On other members, such as a static constructor, an operator or a type without a primary constructor, the compiler does not check the condition, and the C#V analyzer reports the tag as not supported ([CSV2000][csv2000]).
 
 The keyword behaves like `field` in a property accessor, introduced in C# 14: it is a keyword token in the syntax tree, as described in [Syntax](#syntax), and `@result` is an ordinary identifier. It is not like `value` in a property setter, which is an identifier bound to an implicit parameter, and that `@value` does not escape.
 
@@ -47,7 +47,7 @@ The keyword is case-sensitive: `Result` with an upper case `R` is different from
 
 ## Name Collision
 
-A method can declare a parameter called `result`, and a class can declare a member with that name as well, such as a property or a field. In a postcondition, these identifiers can be reached by escaping the keyword: `@result`.
+A method, a constructor or an indexer can declare a parameter called `result`, and a class can declare a member with that name as well, such as a property or a field. In a postcondition, these identifiers can be reached by escaping the keyword: `@result`.
 
 Example:
 
@@ -85,9 +85,13 @@ Unlike `field`, `result` is not a contextual keyword outside conditions: `Syntax
 
 ## Semantics
 
+The type and validity of `result` depend on the member that the postcondition documents: a method, as described in [Methods](#methods), a constructor, as described in [Constructors](#constructors), or the accessors of a property or an indexer, as described in [Properties and indexers](#properties-and-indexers).
+
+### Methods
+
 The type and validity of `result` depend on the return type of the method, and not on whether the method is `async`: the `async` modifier is an implementation detail, invisible to the clients of the method. For the rules below, an `async` method is treated as if it were not `async`: its return type is the declared one.
 
-### Task types
+#### Task types
 
 If the method returns `Task<T>` or `ValueTask<T>`, the `result` keyword represents the returned value after completion of the task, and its type is `T`.
 
@@ -95,7 +99,7 @@ If the method returns `Task` or `ValueTask`, using the `result` keyword in the c
 
 Other task types, such as a custom type declared with `AsyncMethodBuilderAttribute`, follow the rules of the other return types below.
 
-### Other return types
+#### Other return types
 
 If the method is *return-no-value* in [§15.6 of the C# specification][methods-spec], using the `result` keyword in the condition is an error. The diagnostic reported is [CS0103][error-cs0103]: the name 'result' does not exist in the current context.
 
@@ -103,11 +107,59 @@ If the method is *return-by-ref*, the `result` keyword is an alias to the refere
 
 If the method is *return-by-value*, `result` represents the returned value and its type is the same as the method's return type.
 
+### Constructors
+
+An instance constructor has no return value, as a method that returns `void`: using the `result` keyword in the condition is an error, even if a parameter of the constructor or a member of the type is called `result`. The diagnostic reported is [CS0103][error-cs0103]. A postcondition of a constructor describes the created object, through its members.
+
+A primary constructor is documented by the comment of its type. The postconditions in the comment of a type that has a primary constructor are checked as those of that constructor. The postconditions of a type without a primary constructor, and those of a static constructor, are not checked: the C#V analyzer reports their tags ([CSV2000][csv2000]).
+
+Example:
+
+```cs
+/// <summary>
+/// Initializes a new instance of the <see cref="Counter"/> class.
+/// </summary>
+/// <param name="start">The initial count.</param>
+/// <postcondition condition="Count == start">The count is the initial count.</postcondition>
+/// <postcondition condition="result is not null">The result is not null.</postcondition> // CS0103: the constructor has no return value
+public Counter(int start)
+{
+    Count = start;
+}
+```
+
+### Properties and indexers
+
+Accessors cannot have their own documentation comment (CS1587): the postconditions of the accessors of a property or an indexer are in the comment of the property or the indexer. The optional `accessor` attribute of the `<postcondition>` tag selects the accessor a postcondition applies to: `get` for the `get` accessor, and `set` for the `set` or `init` accessor. The value is compared case-sensitively.
+
+A `get` accessor follows the rules of a method whose return type is the type of the property or the indexer, as described in [Methods](#methods): `result` represents the returned value, or is an alias to the referenced variable if the property returns by reference. If the type of the property is `Task<T>` or `ValueTask<T>`, `result` represents the value after completion of the task, and if it is `Task` or `ValueTask`, the `get` accessor has no return value. A `set` or `init` accessor has no return value, as a method that returns `void`.
+
+The postcondition is checked as follows:
++ With `accessor="get"`, against the `get` accessor: if it has a return value, `result` is valid, and is an error only in the argument of `nameof`, as described in [Miscellaneous](#miscellaneous). Otherwise, using `result` is an error, and the diagnostic reported is [CS0103][error-cs0103].
++ With `accessor="set"`, against the `set` or `init` accessor: using `result` is an error, and the diagnostic reported is [CS0103][error-cs0103].
++ Without the `accessor` attribute, against every accessor of the property or the indexer: using `result` is an error if it has a `set` or `init` accessor, even if it also has a `get` accessor, and the diagnostic reported is [CS0103][error-cs0103]. Otherwise, the postcondition is checked as with `accessor="get"`.
++ With another value of the `accessor` attribute, such as `Get` or `add`, or with a value that names an accessor the property or the indexer does not have, the postcondition is not checked. The `accessor` attribute is a C#V extension: the compiler reads it only to choose the accessors, and does not report an invalid value, which the C#V analyzer reports ([CSV2011][csv2011]).
+
+On a method or a constructor, the `accessor` attribute is ignored, and the postcondition is checked as if it did not have the attribute. The C#V analyzer reports the attribute as well ([CSV2011][csv2011]).
+
+A `result` keyword is reported once, even if it is invalid for several accessors.
+
+Example:
+
+```cs
+/// <summary>
+/// Gets or sets the number of items.
+/// </summary>
+/// <postcondition accessor="get" condition="result >= 0">The number of items is not negative.</postcondition>
+/// <postcondition condition="result >= 0">The number of items is not negative.</postcondition> // CS0103: the property has a set accessor
+public int Count { get; set => field = Math.Max(value, 0); }
+```
+
 ## Scope and Effects
 
 The extension affects only the expression in the `condition` attribute of `<postcondition>` documentation tags. Everywhere else, including in preconditions and in the rest of the documentation comments, the compiler behaves as Roslyn does.
 
-A postcondition is checked where it is written, against the method it documents. A documentation comment with badly formed XML, which Roslyn reports with CS1570, such as a tag with several `condition` attributes or a condition with `&&` instead of `&amp;&amp;`, is not checked: Roslyn does not process such a comment, and does not check anything else in it either. A malformed `<postcondition>` tag, such as one with an attribute other than `condition`, is checked as well. For a partial method, each postcondition is checked on the part where it is written, the definition or the implementation, even if Roslyn leaves the comment of that part out of the documentation file. A postcondition that a method could inherit through `<inheritdoc/>` is not checked against that method.
+A postcondition is checked where it is written, against the member it documents. A documentation comment with badly formed XML, which Roslyn reports with CS1570, such as a tag with several `condition` attributes or a condition with `&&` instead of `&amp;&amp;`, is not checked: Roslyn does not process such a comment, and does not check anything else in it either. A malformed `<postcondition>` tag, such as one with an attribute other than `condition`, is checked as well. For a partial method, constructor or property, each postcondition is checked on the part where it is written, the definition or the implementation, even if Roslyn leaves the comment of that part out of the documentation file. A postcondition that a member could inherit through `<inheritdoc/>` is not checked against that member.
 
 The extension has no effect on the generated code: conditions produce no instruction and no runtime check, and the compiled program is the same as with Roslyn. The documentation file is not changed either: the `condition` attribute is copied as written, including `result` and `@result`.
 
@@ -121,13 +173,15 @@ Conditions are checked only when the documentation mode is `Diagnose`. This is t
 
 ## Miscellaneous
 
-`result` in the argument of `nameof` is always an error, as `field` is in a property accessor, even if a parameter of the method or a member of the class is called `result`:
+`result` in the argument of `nameof` is always an error, as `field` is in a property accessor, even if a parameter of the member or a member of the type is called `result`:
 + In a postcondition where `result` is valid, the diagnostic reported for `nameof(result)` is CS8081: expression does not have a name. The returned value is not a named entity, like the backing field of a property. For `result` as the left part of a member access, as in `nameof(result.Length)`, the diagnostic reported is CS8082: sub-expression cannot be used in an argument to nameof.
 + In a postcondition where `result` is not valid, it is an error like any other use of the keyword, and the diagnostic reported is [CS0103][error-cs0103].
 
-As with the standard rules, this applies only when `nameof` is the operator, and not a method called `nameof` that is in scope. The condition uses `nameof(@result)` to get the name of a parameter or a member called `result`, which follows the standard rules for `nameof`.
+As with the standard rules, this applies only when `nameof` is the operator, and not a method called `nameof` that is in scope where the documented member is declared. The condition uses `nameof(@result)` to get the name of a parameter or a member called `result`, which follows the standard rules for `nameof`.
 
 [methods-spec]: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/classes#156-methods
 [error-cs0103]: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-messages/cs0103
+[csv2000]: https://github.com/C-Sharp-V/Analyzer/blob/master/Doc/Analyzer-Specification.md#csv2000-contract-tag-not-supported-on-this-member
 [csv2005]: https://github.com/C-Sharp-V/Analyzer/blob/master/Doc/Analyzer-Specification.md#csv2005-malformed-postcondition
 [csv2006]: https://github.com/C-Sharp-V/Analyzer/blob/master/Doc/Analyzer-Specification.md#csv2006-invalid-condition-in-postcondition
+[csv2011]: https://github.com/C-Sharp-V/Analyzer/blob/master/Doc/Analyzer-Specification.md#csv2011-invalid-accessor

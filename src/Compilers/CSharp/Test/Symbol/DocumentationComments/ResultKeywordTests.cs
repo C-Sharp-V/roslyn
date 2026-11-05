@@ -110,6 +110,422 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
 
         #endregion
 
+        #region Constructors
+
+        [Fact]
+        public void Constructor()
+        {
+            var source = MethodSource("result != null", "public C() { }");
+
+            var comp = CreateCompilationWithPostconditions(source);
+            comp.VerifyDiagnostics(
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(ConditionLine, ConditionColumn));
+        }
+
+        [Fact]
+        public void Constructor_ParameterAndMemberCalledResult()
+        {
+            var source = MethodSource("result == @result || nameof(result) == null", "C(string result) { }", "string result;");
+
+            var comp = CreateCompilationWithPostconditions(source);
+            comp.VerifyDiagnostics(
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(ConditionLine, ConditionColumn),
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(ConditionLine, ConditionColumn + 28),
+                // (5,12): warning CS0169: The field 'C.result' is never used
+                Diagnostic(ErrorCode.WRN_UnreferencedField, "result").WithArguments("C.result").WithLocation(5, 12));
+        }
+
+        [Fact]
+        public void Constructor_Escaped()
+        {
+            var source = MethodSource("@result != null &amp;&amp; nameof(@result) != null", "C(string result) { }");
+
+            var comp = CreateCompilationWithPostconditions(source);
+            comp.VerifyDiagnostics();
+        }
+
+        [Fact]
+        public void Constructor_StructAndThisInitializer()
+        {
+            var source = """
+                internal struct S
+                {
+                    /// <postcondition condition="result">The postcondition.</postcondition>
+                    public S() { }
+
+                    /// <postcondition condition="result">The postcondition.</postcondition>
+                    public S(int x) : this() { }
+                }
+                """;
+
+            var comp = CreateCompilationWithPostconditions(source);
+            comp.VerifyDiagnostics(
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(3, 35),
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(6, 35));
+        }
+
+        [Theory]
+        [InlineData("class")]
+        [InlineData("struct")]
+        [InlineData("record")]
+        [InlineData("record class")]
+        [InlineData("record struct")]
+        public void PrimaryConstructor(string kind)
+        {
+            var source = $$"""
+                /// <postcondition condition="result">The postcondition.</postcondition>
+                internal {{kind}} C()
+                {
+                }
+                """;
+
+            var comp = CreateCompilationWithPostconditions(source);
+            comp.VerifyDiagnostics(
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(1, 31));
+        }
+
+        [Fact]
+        public void PrimaryConstructor_Escaped()
+        {
+            var source = """
+                /// <param name="result">The parameter.</param>
+                /// <postcondition condition="@result != null">The postcondition.</postcondition>
+                internal class C(string result)
+                {
+                    public string Result => result;
+                }
+                """;
+
+            var comp = CreateCompilationWithPostconditions(source);
+            comp.VerifyDiagnostics();
+        }
+
+        [Fact]
+        public void PrimaryConstructor_PartialType()
+        {
+            var source = """
+                /// <postcondition condition="result">On the part with the parameter list.</postcondition>
+                internal partial class C()
+                {
+                }
+
+                /// <postcondition condition="result">On another part.</postcondition>
+                internal partial class C
+                {
+                }
+                """;
+
+            var comp = CreateCompilationWithPostconditions(source);
+            comp.VerifyDiagnostics(
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(1, 31),
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(6, 31));
+        }
+
+        [Fact]
+        public void PartialConstructors()
+        {
+            var source = """
+                internal partial class C
+                {
+                    /// <postcondition condition="result">On the definition.</postcondition>
+                    public partial C();
+
+                    /// <postcondition condition="result">On the implementation.</postcondition>
+                    public partial C() { }
+
+                    /// <postcondition condition="result">On the definition, with an implementation without comment.</postcondition>
+                    public partial C(int x);
+
+                    public partial C(int x) { }
+                }
+                """;
+
+            var comp = CreateCompilationWithPostconditions(source);
+            comp.VerifyDiagnostics(
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(3, 35),
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(6, 35),
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(9, 35));
+        }
+
+        [Fact]
+        public void Constructor_InheritDoc()
+        {
+            var source = """
+                internal class C
+                {
+                    /// <postcondition condition="result != null">The result is not null.</postcondition>
+                    public static string M() => null;
+
+                    /// <inheritdoc cref="M"/>
+                    public C() { }
+                }
+                """;
+
+            var comp = CreateCompilationWithPostconditions(source);
+            comp.VerifyDiagnostics();
+        }
+
+        #endregion
+
+        #region Properties and indexers
+
+        // In PropertySource, as in MethodSource, the condition starts at line 3, column 35.
+        private static string PropertySource(string condition, string accessor, string property, string otherMembers = "")
+        {
+            var accessorAttribute = accessor is null ? "" : $" accessor=\"{accessor}\"";
+
+            return $$"""
+                internal class C
+                {
+                    /// <postcondition condition="{{condition}}"{{accessorAttribute}}>The postcondition.</postcondition>
+                    {{property}}
+                    {{otherMembers}}
+                }
+                """;
+        }
+
+        [Theory]
+        [InlineData(null, "int P { get; set; }")]
+        [InlineData(null, "int P { get; init; }")]
+        [InlineData(null, "int P { set { } }")]
+        [InlineData(null, "public int P { get; private set; }")]
+        [InlineData(null, "static int P { get; set; }")]
+        [InlineData(null, "int this[int i] { get => 0; set { } }")]
+        [InlineData(null, "System.Threading.Tasks.Task P => null;")]
+        [InlineData("set", "int P { get; set; }")]
+        [InlineData("set", "int P { get; init; }")]
+        [InlineData("set", "int P { set { } }")]
+        [InlineData("set", "int this[int i] { get => 0; set { } }")]
+        [InlineData("get", "System.Threading.Tasks.Task P => null;")]
+        [InlineData("get", "System.Threading.Tasks.ValueTask P { get; set; }")]
+        public void Property_NoReturnValue(string accessor, string property)
+        {
+            var comp = CreateCompilationWithPostconditions(PropertySource("result == 0", accessor, property));
+            comp.VerifyDiagnostics(
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(ConditionLine, ConditionColumn));
+        }
+
+        [Theory]
+        [InlineData(null, "int P => 0;")]
+        [InlineData(null, "int P { get; }")]
+        [InlineData(null, "ref int P => throw null;")]
+        [InlineData(null, "static int P => 0;")]
+        [InlineData(null, "int this[int i] => 0;")]
+        [InlineData(null, "System.Threading.Tasks.Task<int> P => null;")]
+        [InlineData("get", "int P { get; set; }")]
+        [InlineData("get", "int P { get; init; }")]
+        [InlineData("get", "public int P { get; private set; }")]
+        [InlineData("get", "int this[int i] { get => 0; set { } }")]
+        [InlineData("get", "System.Threading.Tasks.ValueTask<int> P { get; set; }")]
+        public void Property_ReturnValue(string accessor, string property)
+        {
+            var comp = CreateCompilationWithPostconditions(PropertySource("result == 0", accessor, property));
+            comp.VerifyDiagnostics();
+        }
+
+        [Fact]
+        public void Property_ExplicitInterfaceImplementation()
+        {
+            var source = """
+                internal interface I
+                {
+                    int P { get; set; }
+                    int Q { get; }
+                }
+
+                internal class C : I
+                {
+                    /// <postcondition condition="result == 0">The postcondition.</postcondition>
+                    int I.P { get; set; }
+
+                    /// <postcondition condition="result == 0">The postcondition.</postcondition>
+                    int I.Q => 0;
+                }
+                """;
+
+            var comp = CreateCompilationWithPostconditions(source);
+            comp.VerifyDiagnostics(
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(9, 35));
+        }
+
+        [Theory]
+        [InlineData("Get", "int P { get; set; }")]
+        [InlineData("SET", "int P { get; set; }")]
+        [InlineData("", "int P { get; set; }")]
+        [InlineData(" get", "int P { get; set; }")]
+        [InlineData("init", "int P { get; init; }")]
+        [InlineData("add", "int P { get; set; }")]
+        [InlineData("set", "int P => 0;")]
+        [InlineData("set", "int this[int i] => 0;")]
+        [InlineData("get", "int P { set { } }")]
+        public void Property_InvalidAccessor(string accessor, string property)
+        {
+            var comp = CreateCompilationWithPostconditions(PropertySource("result == 0", accessor, property));
+            comp.VerifyDiagnostics();
+        }
+
+        [Fact]
+        public void Property_AccessorEntities()
+        {
+            var source = """
+                internal class C
+                {
+                    /// <postcondition condition="result == 0" accessor="&#103;et">On the get accessor.</postcondition>
+                    int P { get; set; }
+
+                    /// <postcondition condition="result == 0" accessor="&#115;et">On the set accessor.</postcondition>
+                    int Q { get; set; }
+                }
+                """;
+
+            var comp = CreateCompilationWithPostconditions(source);
+            comp.VerifyDiagnostics(
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(6, 35));
+        }
+
+        [Fact]
+        public void Property_AccessorBeforeCondition()
+        {
+            var source = """
+                internal class C
+                {
+                    /// <postcondition accessor="set" condition="result == 0">The postcondition.</postcondition>
+                    int P { get; set; }
+                }
+                """;
+
+            var comp = CreateCompilationWithPostconditions(source);
+            comp.VerifyDiagnostics(
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(3, 50));
+        }
+
+        [Fact]
+        public void Property_ReportedOnce()
+        {
+            var source = PropertySource("result == 0 || result == 1", null, "int this[int i] { get => 0; set { } }");
+
+            var comp = CreateCompilationWithPostconditions(source);
+            comp.VerifyDiagnostics(
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(ConditionLine, ConditionColumn),
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(ConditionLine, ConditionColumn + 15));
+        }
+
+        [Fact]
+        public void Indexer_ParameterCalledResult()
+        {
+            var source = """
+                internal class C
+                {
+                    /// <postcondition condition="result == @result" accessor="get">On the get accessor.</postcondition>
+                    int this[int result] { get => result; set { } }
+
+                    /// <postcondition condition="result == @result" accessor="set">On the set accessor.</postcondition>
+                    int this[string result] { get => 0; set { } }
+                }
+                """;
+
+            var comp = CreateCompilationWithPostconditions(source);
+            comp.VerifyDiagnostics(
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(6, 35));
+        }
+
+        [Fact]
+        public void Property_NameOf()
+        {
+            var source = PropertySource("nameof(result).Length > 0 || nameof(result.Length) == null", "get", "string P { get; set; }", "string result;");
+
+            var comp = CreateCompilationWithPostconditions(source);
+            comp.VerifyDiagnostics(
+                Diagnostic(ErrorCode.ERR_ExpressionHasNoName, "result").WithLocation(ConditionLine, ConditionColumn + 7),
+                Diagnostic(ErrorCode.ERR_SubexpressionNotInNameof, "result").WithLocation(ConditionLine, ConditionColumn + 36),
+                // (5,12): warning CS0169: The field 'C.result' is never used
+                Diagnostic(ErrorCode.WRN_UnreferencedField, "result").WithArguments("C.result").WithLocation(5, 12));
+        }
+
+        [Fact]
+        public void Property_NameOf_MethodInScope()
+        {
+            var source = PropertySource("nameof(result)", "get", "string P { get; set; }", "static bool nameof(string value) => value != null;");
+
+            var comp = CreateCompilationWithPostconditions(source);
+            comp.VerifyDiagnostics();
+        }
+
+        [Fact]
+        public void AccessorAttributeOnMethodOrConstructor()
+        {
+            var source = """
+                internal class C
+                {
+                    /// <postcondition condition="result" accessor="get">The attribute is ignored.</postcondition>
+                    void M() { }
+
+                    /// <postcondition condition="result" accessor="get">The attribute is ignored.</postcondition>
+                    C() { }
+
+                    /// <postcondition condition="result != null" accessor="set">The attribute is ignored.</postcondition>
+                    string N() => null;
+                }
+                """;
+
+            var comp = CreateCompilationWithPostconditions(source);
+            comp.VerifyDiagnostics(
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(3, 35),
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(6, 35));
+        }
+
+        [Fact]
+        public void PartialProperties()
+        {
+            var source = """
+                internal partial class C
+                {
+                    /// <postcondition condition="result">On the definition.</postcondition>
+                    public partial int P { get; set; }
+
+                    /// <postcondition condition="result">On the implementation.</postcondition>
+                    public partial int P { get => 0; set { } }
+
+                    /// <postcondition condition="result" accessor="get">On the definition, with an implementation without comment.</postcondition>
+                    public partial int Q { get; set; }
+
+                    public partial int Q { get => 0; set { } }
+
+                    /// <postcondition condition="result" accessor="set">On an indexer.</postcondition>
+                    public partial int this[int i] { get; set; }
+
+                    public partial int this[int i] { get => 0; set { } }
+                }
+                """;
+
+            var comp = CreateCompilationWithPostconditions(source);
+            comp.VerifyDiagnostics(
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(3, 35),
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(6, 35),
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(14, 35));
+        }
+
+        [Fact]
+        public void Property_InheritDoc()
+        {
+            var source = """
+                internal class C
+                {
+                    /// <postcondition condition="result">The postcondition.</postcondition>
+                    public static void M() { }
+
+                    /// <inheritdoc cref="M"/>
+                    public int P { get; set; }
+                }
+                """;
+
+            var comp = CreateCompilationWithPostconditions(source);
+            comp.VerifyDiagnostics(
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "result").WithArguments("result").WithLocation(3, 35));
+        }
+
+        #endregion
+
         #region Positions
 
         [Theory]
@@ -329,16 +745,21 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
                     void M(string result) { }
 
                     /// <postcondition condition="result">The postcondition.</postcondition>
-                    C() { }
+                    static C() { }
 
                     /// <postcondition condition="result">The postcondition.</postcondition>
-                    int P { get; set; }
+                    event System.Action E { add { } remove { } }
 
                     /// <postcondition condition="result">The postcondition.</postcondition>
                     public static C operator +(C c) => c;
 
                     /// <postcondition condition="result">The postcondition.</postcondition>
                     int F;
+                }
+
+                /// <postcondition condition="result">On a type without a primary constructor.</postcondition>
+                internal class D
+                {
                 }
                 """;
 
