@@ -81,6 +81,8 @@ The condition is parsed in its own syntax tree. The text parsed is the value of 
 
 In this tree, the keyword is a token of kind `SyntaxKind.ResultKeyword`, in a `ResultExpressionSyntax` node, as `field` is a `SyntaxKind.FieldKeyword` token in a `FieldExpressionSyntax` node. A tool that has the tree recognizes the keyword, and tells it from `@result`, without binding the condition. `@result`, and `result` in the positions listed in [Detailed Design](#detailed-design) where it is an identifier, are `IdentifierToken` tokens.
 
+A tool compiled against the official Roslyn packages can get this tree with `SyntaxFactory.ParseExpression` and the `csharpv-postcondition` parse feature, as described in [Conditions in tools][old-spec-tools] in the `old` operator specification. A `ResultExpressionSyntax` node that such a tool inserts in a method body, to bind the condition, is reported with [CS0103][error-cs0103]: the tool replaces it with the returned value, as the C#V analyzer does.
+
 Unlike `field`, `result` is not a contextual keyword outside conditions: `SyntaxFacts.GetContextualKeywordKind("result")` returns `SyntaxKind.None`, as with Roslyn, and an identifier `result` in regular code has the contextual kind `SyntaxKind.IdentifierToken`. `field` has been in this table since C# 1, as an attribute target (`[field: ...]`). Adding `result` would change what tools see for every identifier `result`, and the metadata name of an extension block that uses a type called `result`, since Roslyn escapes the names of contextual keywords when it builds these names.
 
 ## Semantics
@@ -199,3 +201,4 @@ As with the standard rules, this applies only when `nameof` is the operator, and
 [csv2005]: https://github.com/C-Sharp-V/Analyzer/blob/master/Doc/Analyzer-Specification.md#csv2005-malformed-postcondition
 [csv2006]: https://github.com/C-Sharp-V/Analyzer/blob/master/Doc/Analyzer-Specification.md#csv2006-invalid-condition-in-postcondition
 [csv2011]: https://github.com/C-Sharp-V/Analyzer/blob/master/Doc/Analyzer-Specification.md#csv2011-invalid-accessor
+[old-spec-tools]: OldOperator-Specification.md#conditions-in-tools
