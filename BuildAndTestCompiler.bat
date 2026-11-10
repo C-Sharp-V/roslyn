@@ -9,7 +9,7 @@ rem Release or Debug.
 set "Configuration=Release"
 
 rem Version of the packages, before the -dev suffix. Increment the fourth part to publish a new package.
-set "VersionPrefix=5.7.0.4"
+set "VersionPrefix=5.7.0.5"
 
 for /f "usebackq delims=" %%c in (`powershell -NoProfile -Command "(Get-Culture).Name"`) do set "OriginalCulture=%%c"
 if not defined OriginalCulture (

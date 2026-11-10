@@ -2483,6 +2483,16 @@ namespace Microsoft.CodeAnalysis.CSharp
             return null;
         }
 
+        /// <summary>
+        /// C#V: the old operator, as described in C-Sharp-V/Doc/OldOperator-Specification.md. Its operand is visited as any
+        /// operand: the method body where a tool inserts it stands for a postcondition, which flow analysis does not know.
+        /// </summary>
+        public override BoundNode VisitOldOperator(BoundOldOperator node)
+        {
+            VisitRvalue(node.Operand);
+            return null;
+        }
+
         private void VisitBinaryLogicalOperatorChildren(BoundExpression node)
         {
             // Do not blow the stack due to a deep recursion on the left.
