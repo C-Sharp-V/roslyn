@@ -10,3 +10,4 @@ Microsoft.CodeAnalysis.Text.SourceHashAlgorithm.Sha512 = 4 -> Microsoft.CodeAnal
 [RSEXPERIMENTAL006]const Microsoft.CodeAnalysis.WellKnownMemberNames.TryGetValueMethodName = "TryGetValue" -> string!
 [RSEXPERIMENTAL006]Microsoft.CodeAnalysis.Operations.CommonConversion.IsUnion.get -> bool
 Microsoft.CodeAnalysis.Operations.BinaryOperatorKind.Implies = 256 -> Microsoft.CodeAnalysis.Operations.BinaryOperatorKind
+Microsoft.CodeAnalysis.Operations.UnaryOperatorKind.Old = 256 -> Microsoft.CodeAnalysis.Operations.UnaryOperatorKind

@@ -142,7 +142,7 @@ For an iterator, the state on entry is also the state when the method is called.
 
 The value of `old e` is always a value, even if `e` is a reference to a variable, such as a `ref` local or the call of a method that returns by reference, as in `old GetRef()`: it is the value of the referenced variable on entry, and not a reference that would give its current value. `old e` is not a variable: it cannot be assigned or passed by reference, and `old s.Field`, where `s` is a struct, is a copy of the field.
 
-The operand must have a type: its type is the type of `old e`. An operand without a natural type, such as `null`, `default`, a collection expression, a target-typed `new()`, a lambda expression or a method group, makes the condition invalid. `old e` is not target-typed: the type of the operand does not depend on the context, as it would in parentheses.
+The operand must have a type: its type is the type of `old e`. An operand without a natural type, such as `null`, `default`, a collection expression, a target-typed `new()`, a lambda expression or a method group, makes the condition invalid. A lambda expression or a method group is invalid even if it has a natural delegate type, as in `old ((int x) => x)`: the old value of a delegate created for the condition is meaningless. `old e` is not target-typed: the type of the operand does not depend on the context, as it would in parentheses.
 
 The C#V analyzer warns about `old e` when its value is always the same as the value of `e`, since `old` has no effect:
 + `e` is a constant expression;
@@ -220,7 +220,7 @@ To bind a condition, a tool inserts the parsed expression in a method body, in a
 
 In a method body, the binder binds `old e` as `e`, whose type and value it has, and reports an error if the operand has no natural type. Flow analysis visits the operand as any operand. The restrictions of [Operand](#operand) are not checked by the binder, but by the tool, which knows that the method body stands for a postcondition.
 
-Code that contains `old e` cannot be emitted: the parser never creates the node in a syntax tree, but a tool can insert it, and emitting such a compilation reports an error, whose code is not decided yet (see [Open Questions](#open-questions)). The error is reported when the method body is lowered, which happens only during emit, so a compilation that is only bound, as the copy of the C#V analyzer, is not affected.
+Code that contains `old e` cannot be emitted: the parser never creates the node in a syntax tree, but a tool can insert it, and emitting such a compilation reports CS7900, on the keyword: Keyword 'old' is not allowed outside the condition of a postcondition. The error is reported when the method body is lowered, which happens only during emit, so a compilation that is only bound, as the copy of the C#V analyzer, is not affected.
 
 ### Operation tree
 
@@ -242,14 +242,11 @@ The operator touches the following parts of the compiler:
 - **Syntax**: `SyntaxKind.OldKeyword = 8464`, in the free values just below `ImpliesKeyword` (8465), and `SyntaxKind.OldExpression = 9502`, after `ImpliesExpression` (9501). In `Syntax.xml`, `OldExpression` is added to the kinds of `PrefixUnaryExpressionSyntax`, and `OldKeyword` to the kinds of its `OperatorToken`, with the generated code that follows. The new `SyntaxKind` values are added to the public API of `Microsoft.CodeAnalysis.CSharp`, and `SyntaxFacts` is updated as described in [Syntax tree](#syntax-tree).
 - **Parser**: when the parser parses the condition of a postcondition, as it does for `result`, an identifier token with the text `old` at the start of an operand, in a position where a unary operator can appear, is the operator, unless it is followed by `::`. The operand is parsed as a primary expression, with its postfix operators. An operand that is not a primary expression, such as a unary expression or a cast, is a syntax error. `OldExpression` has the precedence of unary operators. `SyntaxFactory.ParseExpression` parses the text as a condition when its parse options have the `csharpv-postcondition` feature.
 - **Checks**: the walker of documentation comments that checks `result` in postconditions also reports the errors of [Diagnostics](#diagnostics).
-- **Binding**: `old e` is bound to a new bound node with the operand `e`, bound to its natural type, and its type. The node is a value, not a variable. An operand without a natural type is reported with the error that the binder reports for it. `result` in a method body is reported with CS0103.
+- **Binding**: `old e` is bound to a new bound node with the operand `e`, bound to its natural type, and its type. The node is a value, not a variable. An operand without a natural type is reported with CS8310 (operator cannot be applied to operand), as for the other unary operators, except a collection expression, which is reported with CS9176 (no target type for the collection expression). `result` in a method body is reported with CS0103.
 - **Flow analysis**: definite assignment and nullable analysis visit the operand of the new node.
-- **Lowering**: the new node is reported as an error, as described in [Conditions in tools](#conditions-in-tools). Until its code is decided, the error is a new `ErrorCode` member, `ERR_OldOperatorEmitted`, with a placeholder number and the message "The old operator can only be used in the condition of a postcondition".
+- **Lowering**: the new node is reported as an error, as described in [Conditions in tools](#conditions-in-tools). The error is a new `ErrorCode` member, `ERR_OldKeywordNotAllowed = 7900`, classified as a build-only diagnostic, since it is reported only during emit.
+- **Error codes**: CS7900 to CS7999 are reserved for the diagnostics of C#V. They are at the end of the range CS7104 to CS8000, which Roslyn left unused when it moved on to CS8001, and does not extend: new diagnostics of Roslyn are numbered after the last code. A retired code of Roslyn is not reused, since its documentation and older compilers still give it its former meaning.
 - **Operations**: the node is exposed as an `IUnaryOperation` of kind `UnaryOperatorKind.Old`.
-
-## Open Questions
-
-+ The code of the error reported when `old e` is emitted. It is the first error code of C#V: its number should leave room for the codes of future C#V features, and not collide with new codes of Roslyn.
 
 ## Future Work
 

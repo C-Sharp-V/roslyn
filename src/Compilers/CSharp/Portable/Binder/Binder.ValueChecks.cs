@@ -4397,6 +4397,10 @@ namespace Microsoft.CodeAnalysis.CSharp
                     // always returnable
                     return SafeContext.CallingMethod;
 
+                case BoundKind.OldOperator:
+                    // C#V: the old value of the operand, as described in C-Sharp-V/Doc/OldOperator-Specification.md.
+                    return GetValEscape(((BoundOldOperator)expr).Operand);
+
                 case BoundKind.TupleLiteral:
                 case BoundKind.ConvertedTupleLiteral:
                     var tupleLiteral = (BoundTupleExpression)expr;
@@ -5337,6 +5341,10 @@ namespace Microsoft.CodeAnalysis.CSharp
                 case BoundKind.FromEndIndexExpression:
                     // We are going to call a constructor that takes an integer and a bool. Cannot leak any references through them.
                     return true;
+
+                case BoundKind.OldOperator:
+                    // C#V: the old value of the operand, as described in C-Sharp-V/Doc/OldOperator-Specification.md.
+                    return CheckValEscape(node, ((BoundOldOperator)expr).Operand, escapeTo, checkingReceiver: false, diagnostics: diagnostics);
 
                 case BoundKind.Conversion:
                     var conversion = (BoundConversion)expr;
