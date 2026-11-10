@@ -1812,6 +1812,11 @@
         <target state="translated">除非使用語言版本 '{0}' 或更新版本，否則就必須知道可為 Null 的型別參數是實值型別還是不可為 Null 的參考型別。請考慮變更語言版本，或新增 'class'、'struct' 或類型條件約束。</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_OldKeywordNotAllowed">
+        <source>Keyword 'old' is not allowed outside the condition of a postcondition</source>
+        <target state="new">Keyword 'old' is not allowed outside the condition of a postcondition</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_OmittedTypeArgument">
         <source>Omitting the type argument is not allowed in the current context</source>
         <target state="translated">不允許在目前的內容中省略型別引數</target>

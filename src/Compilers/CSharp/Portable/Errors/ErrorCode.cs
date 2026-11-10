@@ -1247,7 +1247,17 @@ namespace Microsoft.CodeAnalysis.CSharp
         ERR_InvalidDebugInfo = 7103,
         #endregion diagnostics introduced in C# 6
 
-        // unused 7104-8000
+        // unused 7104-7899
+
+        #region C#V diagnostics
+        // C#V: 7900-7999 are reserved for the diagnostics of C#V. They are at the end of a range that Roslyn left unused when it
+        // moved on to 8001, and does not extend: new diagnostics of Roslyn are numbered after the last value.
+
+        // C#V: the old operator in a method body that is emitted, as described in C-Sharp-V/Doc/OldOperator-Specification.md.
+        ERR_OldKeywordNotAllowed = 7900,
+        #endregion C#V diagnostics
+
+        // unused 8000
 
         #region more diagnostics introduced in Roslyn (C# 6)
         WRN_UnimplementedCommandLineSwitch = 8001,

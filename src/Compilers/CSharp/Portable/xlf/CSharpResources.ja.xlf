@@ -1812,6 +1812,11 @@
         <target state="translated">言語バージョン '{0}' 以上を使用していない限り、null 許容の型パラメーターは値の型または null 非許容の参照型であることがわかっている必要があります。言語バージョンを変更するか、'class'、'struct'、または型制約を追加することをご検討ください。</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_OldKeywordNotAllowed">
+        <source>Keyword 'old' is not allowed outside the condition of a postcondition</source>
+        <target state="new">Keyword 'old' is not allowed outside the condition of a postcondition</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_OmittedTypeArgument">
         <source>Omitting the type argument is not allowed in the current context</source>
         <target state="translated">型引数を省略することは、現在のコンテキストでは許可されません</target>

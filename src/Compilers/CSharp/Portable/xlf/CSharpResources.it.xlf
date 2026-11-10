@@ -1812,6 +1812,11 @@
         <target state="translated">Un parametro di tipo nullable deve essere noto per essere un tipo valore o un tipo riferimento non nullable, a meno che non venga usata la versione '{0}' o successiva del linguaggio. Provare a cambiare la versione del linguaggio o ad aggiungere un vincolo di tipo, 'class' o 'struct'.</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_OldKeywordNotAllowed">
+        <source>Keyword 'old' is not allowed outside the condition of a postcondition</source>
+        <target state="new">Keyword 'old' is not allowed outside the condition of a postcondition</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_OmittedTypeArgument">
         <source>Omitting the type argument is not allowed in the current context</source>
         <target state="translated">Nel contesto corrente non è possibile omettere l'argomento tipo</target>

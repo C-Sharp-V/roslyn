@@ -1812,6 +1812,11 @@
         <target state="translated">Un paramètre de type nullable doit être connu pour pouvoir être un type valeur ou un type référence non-nullable, sauf si le langage version '{0}' ou ultérieure est utilisé. Pensez à changer la version du langage ou à ajouter une contrainte 'class', 'struct' ou de type.</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_OldKeywordNotAllowed">
+        <source>Keyword 'old' is not allowed outside the condition of a postcondition</source>
+        <target state="new">Keyword 'old' is not allowed outside the condition of a postcondition</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_OmittedTypeArgument">
         <source>Omitting the type argument is not allowed in the current context</source>
         <target state="translated">L'omission de l'argument de type n'est pas autorisée dans le contexte actuel</target>

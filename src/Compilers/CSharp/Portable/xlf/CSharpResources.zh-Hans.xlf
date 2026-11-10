@@ -1812,6 +1812,11 @@
         <target state="translated">可以为 null 的类型参数必须已知为值类型或不可以为 null 的引用类型，除非使用了语言版本“{0}”或更高版本。请考虑更改语言版本或添加 "class"、"struct" 或类型约束。</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_OldKeywordNotAllowed">
+        <source>Keyword 'old' is not allowed outside the condition of a postcondition</source>
+        <target state="new">Keyword 'old' is not allowed outside the condition of a postcondition</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_OmittedTypeArgument">
         <source>Omitting the type argument is not allowed in the current context</source>
         <target state="translated">当前上下文中不允许省略类型参数</target>

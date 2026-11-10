@@ -79,7 +79,7 @@ The batch file creates the `Microsoft.Net.Compilers.Toolset` package in `artifac
 
 To create the package without running the tests, run this command from the repository folder:
 ```
-Build.cmd -pack -configuration Release -solution Compilers.slnf /p:UsingToolVisualStudioIbcTraining=false /p:VersionPrefix=5.7.0.4 /p:UsingToolNuGetRepack=false
+Build.cmd -pack -configuration Release -solution Compilers.slnf /p:UsingToolVisualStudioIbcTraining=false /p:VersionPrefix=5.7.0.5 /p:UsingToolNuGetRepack=false
 ```
 
 Add a `nuget.config` file next to the project or its solution, with the folder of the package as a source:
@@ -94,7 +94,7 @@ Add a `nuget.config` file next to the project or its solution, with the folder o
 
 Then reference the package in the project file:
 ```xml
-<PackageReference Include="Microsoft.Net.Compilers.Toolset" Version="5.7.0.4-dev" PrivateAssets="all" />
+<PackageReference Include="Microsoft.Net.Compilers.Toolset" Version="5.7.0.5-dev" PrivateAssets="all" />
 ```
 
 The package also sets the `build_with_csharpv` MSBuild property to `true`, and makes it visible to analyzers, so that the C#V analyzer knows the project is compiled with the C#V compiler. Nothing has to be added to the project for this.

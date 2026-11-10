@@ -424,6 +424,11 @@ namespace Microsoft.CodeAnalysis.CSharp
         /// <summary>Represents <see langword="extension"/>.</summary>
         ExtensionKeyword = 8451,
 
+        // C#V: just below ImpliesKeyword, for the same reason. It is not returned by SyntaxFacts.GetContextualKeywordKind(string):
+        // the parser creates it only for the operator of an OldExpression, in the condition of a postcondition.
+        /// <summary>Represents <see langword="old"/>.</summary>
+        OldKeyword = 8464,
+
         // C#V: just below ResultKeyword, for the same reason. It is not returned by SyntaxFacts.GetContextualKeywordKind(string):
         // the parser creates it only for the operator of an ImpliesExpression.
         /// <summary>Represents <see langword="implies"/>.</summary>
@@ -949,5 +954,8 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         // C#V: after ResultExpression.
         ImpliesExpression = 9501,
+
+        // C#V: after ImpliesExpression.
+        OldExpression = 9502,
     }
 }

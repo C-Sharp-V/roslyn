@@ -1812,6 +1812,11 @@
         <target state="translated">언어 버전 '{0}' 이상이 사용되는 경우가 아니면 nullable 형식 매개 변수가 값 형식 또는 nullable이 아닌 참조 형식으로 인식되어야 합니다. 언어 버전을 변경하거나 'class', 'struct' 또는 형식 제약 조건을 추가해 보세요.</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_OldKeywordNotAllowed">
+        <source>Keyword 'old' is not allowed outside the condition of a postcondition</source>
+        <target state="new">Keyword 'old' is not allowed outside the condition of a postcondition</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_OmittedTypeArgument">
         <source>Omitting the type argument is not allowed in the current context</source>
         <target state="translated">현재 컨텍스트에서는 형식 인수를 생략할 수 없습니다.</target>

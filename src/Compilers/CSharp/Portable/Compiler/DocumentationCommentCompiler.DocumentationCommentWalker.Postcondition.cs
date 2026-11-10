@@ -16,8 +16,8 @@ namespace Microsoft.CodeAnalysis.CSharp
     internal partial class DocumentationCommentCompiler
     {
         /// <summary>
-        /// C#V: checks the use of the <c>result</c> keyword in the conditions of postconditions, as described in
-        /// C-Sharp-V/Doc/ResultKeyword-Specification.md.
+        /// C#V: checks the use of the <c>result</c> keyword and of the <c>old</c> operator in the conditions of postconditions, as
+        /// described in C-Sharp-V/Doc/ResultKeyword-Specification.md and C-Sharp-V/Doc/OldOperator-Specification.md.
         /// </summary>
         private partial class DocumentationCommentWalker
         {
@@ -48,14 +48,21 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     Binder? binder = null;
 
-                    foreach (var result in expression.DescendantNodesAndSelf().OfType<ResultExpressionSyntax>())
+                    foreach (var node in expression.DescendantNodesAndSelf())
                     {
-                        if (GetResultError(result, hasReturnValue, attribute, ref binder) is ErrorCode code)
+                        var code = node switch
                         {
-                            var span = TextSpan.FromBounds(sourceSpans[result.SpanStart].Start, sourceSpans[result.Span.End - 1].End);
+                            ResultExpressionSyntax result => GetResultError(result, hasReturnValue, attribute, ref binder),
+                            PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.OldExpression } old => GetOldError(old, attribute, ref binder),
+                            _ => null,
+                        };
+
+                        if (code is ErrorCode errorCode)
+                        {
+                            var span = TextSpan.FromBounds(sourceSpans[node.SpanStart].Start, sourceSpans[node.Span.End - 1].End);
                             var location = new SourceLocation(attribute.SyntaxTree, span);
-                            object[] arguments = code == ErrorCode.ERR_NameNotInContext ? [SyntaxFacts.GetText(SyntaxKind.ResultKeyword)] : [];
-                            _diagnostics.Add(code, location, arguments);
+                            object[] arguments = errorCode == ErrorCode.ERR_NameNotInContext ? [SyntaxFacts.GetText(SyntaxKind.ResultKeyword)] : [];
+                            _diagnostics.Add(errorCode, location, arguments);
                         }
                     }
                 }
@@ -240,7 +247,8 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             private ErrorCode? GetResultError(ResultExpressionSyntax result, bool hasReturnValue, XmlTextAttributeSyntax attribute, ref Binder? binder)
             {
-                if (!hasReturnValue)
+                // The returned value does not exist on entry, as described in C-Sharp-V/Doc/OldOperator-Specification.md.
+                if (!hasReturnValue || IsInOldOperand(result))
                 {
                     return ErrorCode.ERR_NameNotInContext;
                 }
@@ -253,20 +261,42 @@ namespace Microsoft.CodeAnalysis.CSharp
                     argument = memberAccess;
                 }
 
-                if (argument.Parent is not ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax invocation } } ||
-                    !invocation.MayBeNameofOperator())
-                {
-                    return null;
-                }
-
-                // As with the standard rules, a method called nameof in scope makes it an ordinary call.
-                binder ??= _compilation.GetBinderFactory(attribute.SyntaxTree).GetBinder(attribute, attribute.SpanStart);
-                if (binder.InvocableNameofInScope())
+                if (!IsNameofOperatorArgument(argument, attribute, ref binder))
                 {
                     return null;
                 }
 
                 return argument == result ? ErrorCode.ERR_ExpressionHasNoName : ErrorCode.ERR_SubexpressionNotInNameof;
+            }
+
+            /// <summary>
+            /// C#V: an old value has no name, as described in C-Sharp-V/Doc/OldOperator-Specification.md: <c>nameof(old e)</c>
+            /// is an error.
+            /// </summary>
+            private ErrorCode? GetOldError(PrefixUnaryExpressionSyntax old, XmlTextAttributeSyntax attribute, ref Binder? binder)
+            {
+                return IsNameofOperatorArgument(old, attribute, ref binder) ? ErrorCode.ERR_ExpressionHasNoName : null;
+            }
+
+            private static bool IsInOldOperand(SyntaxNode node)
+            {
+                return node.Ancestors().Any(static a => a.IsKind(SyntaxKind.OldExpression));
+            }
+
+            /// <summary>
+            /// Returns whether the expression is the argument of the <c>nameof</c> operator. As with the standard rules, a method
+            /// called nameof in scope makes it an ordinary call.
+            /// </summary>
+            private bool IsNameofOperatorArgument(ExpressionSyntax argument, XmlTextAttributeSyntax attribute, ref Binder? binder)
+            {
+                if (argument.Parent is not ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax invocation } } ||
+                    !invocation.MayBeNameofOperator())
+                {
+                    return false;
+                }
+
+                binder ??= _compilation.GetBinderFactory(attribute.SyntaxTree).GetBinder(attribute, attribute.SpanStart);
+                return !binder.InvocableNameofInScope();
             }
         }
     }
