@@ -435,6 +435,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                     return SyntaxKind.PointerIndirectionExpression;
                 case SyntaxKind.CaretToken:
                     return SyntaxKind.IndexExpression;
+                case SyntaxKind.OldKeyword:
+                    return SyntaxKind.OldExpression;
                 default:
                     return SyntaxKind.None;
             }
@@ -1251,7 +1253,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
             }
 
-            // C#V: ImpliesKeyword and ResultKeyword are not in the range above, see their declarations.
+            // C#V: OldKeyword, ImpliesKeyword and ResultKeyword are not in the range above, see their declarations.
+            yield return SyntaxKind.OldKeyword;
             yield return SyntaxKind.ImpliesKeyword;
             yield return SyntaxKind.ResultKeyword;
         }
@@ -1311,6 +1314,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 case SyntaxKind.UnionKeyword:
                 case SyntaxKind.ClosedKeyword:
                 case SyntaxKind.SafeKeyword:
+                case SyntaxKind.OldKeyword:
                 case SyntaxKind.ImpliesKeyword:
                 case SyntaxKind.ResultKeyword:
                     return true;
@@ -1903,6 +1907,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                     return "closed";
                 case SyntaxKind.SafeKeyword:
                     return "safe";
+                case SyntaxKind.OldKeyword:
+                    return "old";
                 case SyntaxKind.ImpliesKeyword:
                     return "implies";
                 case SyntaxKind.ResultKeyword:

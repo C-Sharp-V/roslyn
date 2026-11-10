@@ -1577,6 +1577,11 @@
         <target state="translated">Non è possibile convertire il tipo '{0}' in 'object' tramite un riferimento implicito o una conversione boxing</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_OldKeywordNotAllowed">
+        <source>Keyword 'old' is not allowed outside the condition of a postcondition</source>
+        <target state="new">Keyword 'old' is not allowed outside the condition of a postcondition</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_PPShebangNotOnFirstLine">
         <source>'#!' must be the first characters on the first line of the file</source>
         <target state="translated">'#!' devono essere i primi caratteri nella prima riga del file</target>

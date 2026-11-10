@@ -1763,10 +1763,23 @@ namespace Microsoft.CodeAnalysis.CSharp
             using (var lexer = MakeLexer(text, offset, (CSharpParseOptions?)options))
             using (var parser = MakeParser(lexer))
             {
-                var node = parser.ParseExpression();
+                // C#V: a tool parses the condition of a postcondition as the compiler does with a feature, since it cannot
+                // call the internal entry point, as described in C-Sharp-V/Doc/OldOperator-Specification.md.
+                var node = IsPostconditionFeatureEnabled(options) ? parser.ParsePostconditionCondition() : parser.ParseExpression();
                 if (consumeFullText) node = parser.ConsumeUnexpectedTokens(node);
                 return CreateRed<ExpressionSyntax>(node, lexer.Options);
             }
+        }
+
+        /// <summary>
+        /// C#V: the name of the parse feature that makes <see cref="ParseExpression(string, int, ParseOptions?, bool)"/>
+        /// parse the text as the condition of a postcondition, whatever its value.
+        /// </summary>
+        internal const string PostconditionFeatureName = "csharpv-postcondition";
+
+        private static bool IsPostconditionFeatureEnabled(ParseOptions? options)
+        {
+            return options is not null && options.Features.ContainsKey(PostconditionFeatureName);
         }
 
         /// <summary>

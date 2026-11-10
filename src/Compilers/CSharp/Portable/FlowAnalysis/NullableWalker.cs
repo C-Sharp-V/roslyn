@@ -13299,6 +13299,16 @@ namespace Microsoft.CodeAnalysis.CSharp
         }
 
         /// <summary>
+        /// C#V: the old operator has the type and the nullable state of its operand.
+        /// </summary>
+        public override BoundNode? VisitOldOperator(BoundOldOperator node)
+        {
+            var operandType = VisitRvalueWithState(node.Operand);
+            SetResultType(node, TypeWithState.Create(node.Type, operandType.State));
+            return null;
+        }
+
+        /// <summary>
         /// C#V: the operands are analyzed by the base class, with the right operand in the state after the left operand
         /// when true. The result is of type bool.
         /// </summary>

@@ -31,9 +31,9 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
         private int _recursionDepth;
         private TerminatorState _termState; // Resettable
 
-        // C#V: whether the text is the condition of a postcondition, where result is a keyword. It is set before parsing and
+        // C#V: whether the text is the condition of a postcondition, where result and old are keywords. It is set before parsing and
         // does not change during the parse, so it is not part of ResetPoint.
-        private bool _isInResultKeywordContext;
+        private bool _isInPostconditionContext;
 
         // NOTE: If you add new state, you should probably add it to ResetPoint as well.
 
@@ -6109,9 +6109,36 @@ parse_member_name:;
         // starts with @, so it stays an identifier.
         private bool IsCurrentTokenResultInKeywordContext()
         {
-            return _isInResultKeywordContext &&
+            return _isInPostconditionContext &&
                 CurrentToken.Kind == SyntaxKind.IdentifierToken &&
                 CurrentToken.Text == SyntaxFacts.GetText(SyntaxKind.ResultKeyword);
+        }
+
+        // C#V: old is recognized by its text, as result is. In a postcondition, it is the operator at the start of an operand,
+        // unless it is the left part of an alias-qualified name, as described in C-Sharp-V/Doc/OldOperator-Specification.md.
+        // Where it is the name of a named argument, of a member of an anonymous type or of a property pattern, or a type, the
+        // parser does not parse an operand, and it stays an identifier.
+        private bool IsCurrentTokenOldInKeywordContext()
+        {
+            return _isInPostconditionContext &&
+                CurrentToken.Kind == SyntaxKind.IdentifierToken &&
+                CurrentToken.Text == SyntaxFacts.GetText(SyntaxKind.OldKeyword) &&
+                PeekToken(1).Kind != SyntaxKind.ColonColonToken;
+        }
+
+        // C#V: parses the old operator, whose operand is a primary expression. An operand with a lower precedence, such as a
+        // unary expression, a cast or another old operator, is parsed for error recovery, and reported: it must be written in
+        // parentheses.
+        private PrefixUnaryExpressionSyntax ParseOldExpression()
+        {
+            var keyword = ConvertIdentifierToKeyword(this.EatToken(), SyntaxKind.OldKeyword);
+            var operandText = this.CurrentToken.Text;
+            var operand = this.ParseSubExpression(Precedence.Unary);
+
+            if (GetPrecedence(operand.Kind) < Precedence.Primary && !operand.ContainsDiagnostics)
+                operand = this.AddError(operand, ErrorCode.ERR_InvalidExprTerm, operandText);
+
+            return _syntaxFactory.PrefixUnaryExpression(SyntaxKind.OldExpression, keyword, operand);
         }
 
         // C#V: converts an identifier recognized by its text, such as result or implies, to the keyword of the given kind.
@@ -11125,11 +11152,11 @@ done:
         }
 
         /// <summary>
-        /// C#V: parses the condition of a postcondition, where <c>result</c> is a keyword.
+        /// C#V: parses the condition of a postcondition, where <c>result</c> and <c>old</c> are keywords.
         /// </summary>
         internal ExpressionSyntax ParsePostconditionCondition()
         {
-            _isInResultKeywordContext = true;
+            _isInPostconditionContext = true;
             return ParseExpression();
         }
 
@@ -11373,6 +11400,7 @@ done:
                 case SyntaxKind.RefTypeExpression:
                 case SyntaxKind.AwaitExpression:
                 case SyntaxKind.IndexExpression:
+                case SyntaxKind.OldExpression:
                     return Precedence.Unary;
                 case SyntaxKind.CastExpression:
                     return Precedence.Cast;
@@ -11538,6 +11566,10 @@ done:
             // Parses out a unary expression, or something with higher precedence (cast, addressof, primary).
             ExpressionSyntax parseUnaryOrPrimaryExpression(Precedence precedence)
             {
+                // C#V: the old operator, in the condition of a postcondition.
+                if (IsCurrentTokenOldInKeywordContext())
+                    return ParseOldExpression();
+
                 // Parse a left operand -- possibly preceded by a unary operator.
                 if (IsExpectedPrefixUnaryOperator(tk))
                 {

@@ -48,6 +48,12 @@ namespace Microsoft.CodeAnalysis.Operations
         /// Represents the C# '^' operator.
         /// </summary>
         Hat = 0x7,
+
+        // C#V: far from the last value of Roslyn, so that new kinds of Roslyn do not collide with it.
+        /// <summary>
+        /// Represents the C#V 'old' operator, as described in C-Sharp-V/Doc/OldOperator-Specification.md.
+        /// </summary>
+        Old = 0x100,
     }
 }
 

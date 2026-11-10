@@ -128,6 +128,8 @@ namespace Microsoft.CodeAnalysis.Operations
                     return CreateBoundBinaryOperatorBase((BoundBinaryOperatorBase)boundNode);
                 case BoundKind.ImpliesOperator:
                     return CreateBoundImpliesOperatorOperation((BoundImpliesOperator)boundNode);
+                case BoundKind.OldOperator:
+                    return CreateBoundOldOperatorOperation((BoundOldOperator)boundNode);
                 case BoundKind.TupleBinaryOperator:
                     return CreateBoundTupleBinaryOperatorOperation((BoundTupleBinaryOperator)boundNode);
                 case BoundKind.ConditionalOperator:
@@ -1539,6 +1541,21 @@ namespace Microsoft.CodeAnalysis.Operations
                                       GetConstrainedToTypeForOperator(boundUnaryOperator.MethodOpt, boundUnaryOperator.ConstrainedToTypeOpt).GetPublicSymbol(),
                                       _semanticModel, syntax, type, constantValue, isImplicit);
         }
+
+        /// <summary>
+        /// C#V: the old operator is a unary operation of its own kind, as described in
+        /// C-Sharp-V/Doc/OldOperator-Specification.md. Its type is the type of its operand.
+        /// </summary>
+        private IUnaryOperation CreateBoundOldOperatorOperation(BoundOldOperator boundOldOperator)
+        {
+            IOperation operand = Create(boundOldOperator.Operand);
+            SyntaxNode syntax = boundOldOperator.Syntax;
+            ITypeSymbol? type = boundOldOperator.GetPublicTypeSymbol();
+            bool isImplicit = boundOldOperator.WasCompilerGenerated;
+            return new UnaryOperation(UnaryOperatorKind.Old, operand, isLifted: false, isChecked: false, operatorMethod: null,
+                                      constrainedToType: null, _semanticModel, syntax, type, constantValue: null, isImplicit);
+        }
+
         private IOperation CreateBoundBinaryOperatorBase(BoundBinaryOperatorBase boundBinaryOperatorBase)
         {
             if (boundBinaryOperatorBase is BoundBinaryOperator { InterpolatedStringHandlerData: not null } binary)

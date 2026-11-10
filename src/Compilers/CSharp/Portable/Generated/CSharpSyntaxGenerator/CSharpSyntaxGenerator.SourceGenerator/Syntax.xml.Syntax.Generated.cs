@@ -1215,6 +1215,7 @@ public sealed partial class TupleExpressionSyntax : ExpressionSyntax
 /// <item><description><see cref="SyntaxKind.AddressOfExpression"/></description></item>
 /// <item><description><see cref="SyntaxKind.PointerIndirectionExpression"/></description></item>
 /// <item><description><see cref="SyntaxKind.IndexExpression"/></description></item>
+/// <item><description><see cref="SyntaxKind.OldExpression"/></description></item>
 /// </list>
 /// </remarks>
 public sealed partial class PrefixUnaryExpressionSyntax : ExpressionSyntax
