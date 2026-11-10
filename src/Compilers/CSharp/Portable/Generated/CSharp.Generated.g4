@@ -1048,6 +1048,7 @@ prefix_unary_expression
   | '++' expression
   | '-' expression
   | '--' expression
+  | 'old' expression
   | '^' expression
   | '~' expression
   ;
@@ -1743,6 +1744,7 @@ operator_token
   | 'as'
   | 'implies'
   | 'is'
+  | 'old'
   | '^'
   | '^='
   | '|'

@@ -529,6 +529,18 @@
     <Field Name="ConstantValueOpt" Type="ConstantValue?" PropertyOverrides="true"/>
   </Node>
 
+  <!--
+  C#V: the old operator, as described in C-Sharp-V/Doc/OldOperator-Specification.md. The parser creates it only in the
+  condition of a postcondition, which the compiler does not bind: the node exists only where a tool inserts the condition
+  in a method body to bind it. Its type is the natural type of the operand, and it is a value, not a variable. It cannot be
+  lowered: the local rewriter reports an error.
+  -->
+  <Node Name="BoundOldOperator" Base="BoundExpression">
+    <!-- Non-null type is required for this node kind -->
+    <Field Name="Type" Type="TypeSymbol" Override="true" Null="disallow"/>
+    <Field Name="Operand" Type="BoundExpression"/>
+  </Node>
+
   <Node Name="BoundCompoundAssignmentOperator" Base="BoundExpression" SkipInNullabilityRewriter="true">
     <!-- Non-null type is required for this node kind -->
     <Field Name="Type" Type="TypeSymbol" Override="true" Null="disallow"/>

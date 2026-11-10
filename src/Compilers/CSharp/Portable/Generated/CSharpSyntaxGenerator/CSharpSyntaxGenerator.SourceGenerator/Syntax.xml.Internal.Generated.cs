@@ -29264,7 +29264,8 @@ internal partial class ContextAwareSyntax
             case SyntaxKind.PreDecrementExpression:
             case SyntaxKind.AddressOfExpression:
             case SyntaxKind.PointerIndirectionExpression:
-            case SyntaxKind.IndexExpression: break;
+            case SyntaxKind.IndexExpression:
+            case SyntaxKind.OldExpression: break;
             default: throw new ArgumentException(nameof(kind));
         }
 #if DEBUG
@@ -29279,7 +29280,8 @@ internal partial class ContextAwareSyntax
             case SyntaxKind.MinusMinusToken:
             case SyntaxKind.AmpersandToken:
             case SyntaxKind.AsteriskToken:
-            case SyntaxKind.CaretToken: break;
+            case SyntaxKind.CaretToken:
+            case SyntaxKind.OldKeyword: break;
             default: throw new ArgumentException(nameof(operatorToken));
         }
         if (operand == null) throw new ArgumentNullException(nameof(operand));
@@ -34708,7 +34710,8 @@ internal static partial class SyntaxFactory
             case SyntaxKind.PreDecrementExpression:
             case SyntaxKind.AddressOfExpression:
             case SyntaxKind.PointerIndirectionExpression:
-            case SyntaxKind.IndexExpression: break;
+            case SyntaxKind.IndexExpression:
+            case SyntaxKind.OldExpression: break;
             default: throw new ArgumentException(nameof(kind));
         }
 #if DEBUG
@@ -34723,7 +34726,8 @@ internal static partial class SyntaxFactory
             case SyntaxKind.MinusMinusToken:
             case SyntaxKind.AmpersandToken:
             case SyntaxKind.AsteriskToken:
-            case SyntaxKind.CaretToken: break;
+            case SyntaxKind.CaretToken:
+            case SyntaxKind.OldKeyword: break;
             default: throw new ArgumentException(nameof(operatorToken));
         }
         if (operand == null) throw new ArgumentNullException(nameof(operand));

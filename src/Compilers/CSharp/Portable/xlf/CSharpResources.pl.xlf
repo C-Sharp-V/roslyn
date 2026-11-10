@@ -1552,6 +1552,11 @@
         <target state="translated">Nie można przekonwertować typu „{0}” na „object” za pomocą niejawnego odwołania lub konwersji typu boxing</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_OldKeywordNotAllowed">
+        <source>Keyword 'old' is not allowed outside the condition of a postcondition</source>
+        <target state="new">Keyword 'old' is not allowed outside the condition of a postcondition</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_PPShebangNotOnFirstLine">
         <source>'#!' must be the first characters on the first line of the file</source>
         <target state="translated">„#!” musi stanowić pierwsze znaki w pierwszym wierszu pliku</target>

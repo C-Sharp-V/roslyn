@@ -102,3 +102,5 @@ virtual Microsoft.CodeAnalysis.CSharp.CSharpSyntaxVisitor.VisitResultExpression(
 virtual Microsoft.CodeAnalysis.CSharp.CSharpSyntaxVisitor<TResult>.VisitResultExpression(Microsoft.CodeAnalysis.CSharp.Syntax.ResultExpressionSyntax! node) -> TResult?
 Microsoft.CodeAnalysis.CSharp.SyntaxKind.ImpliesExpression = 9501 -> Microsoft.CodeAnalysis.CSharp.SyntaxKind
 Microsoft.CodeAnalysis.CSharp.SyntaxKind.ImpliesKeyword = 8465 -> Microsoft.CodeAnalysis.CSharp.SyntaxKind
+Microsoft.CodeAnalysis.CSharp.SyntaxKind.OldExpression = 9502 -> Microsoft.CodeAnalysis.CSharp.SyntaxKind
+Microsoft.CodeAnalysis.CSharp.SyntaxKind.OldKeyword = 8464 -> Microsoft.CodeAnalysis.CSharp.SyntaxKind

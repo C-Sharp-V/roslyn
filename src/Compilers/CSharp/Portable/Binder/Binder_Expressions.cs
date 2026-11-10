@@ -717,6 +717,12 @@ namespace Microsoft.CodeAnalysis.CSharp
                     case SyntaxKind.IndexExpression:
                         return BindFromEndIndexExpression((PrefixUnaryExpressionSyntax)node, diagnostics);
 
+                    case SyntaxKind.OldExpression:
+                        return BindOldOperator((PrefixUnaryExpressionSyntax)node, diagnostics);
+
+                    case SyntaxKind.ResultExpression:
+                        return BindResultExpression((ResultExpressionSyntax)node, diagnostics);
+
                     case SyntaxKind.RangeExpression:
                         return BindRangeExpression((RangeExpressionSyntax)node, diagnostics);
 

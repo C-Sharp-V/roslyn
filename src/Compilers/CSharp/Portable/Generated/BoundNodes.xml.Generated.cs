@@ -63,6 +63,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         TupleBinaryOperator,
         UserDefinedConditionalLogicalOperator,
         ImpliesOperator,
+        OldOperator,
         CompoundAssignmentOperator,
         AssignmentOperator,
         DeconstructionAssignmentOperator,
@@ -1835,6 +1836,36 @@ namespace Microsoft.CodeAnalysis.CSharp
             if (left != this.Left || right != this.Right || constantValueOpt != this.ConstantValueOpt || !TypeSymbol.Equals(type, this.Type, TypeCompareKind.ConsiderEverything))
             {
                 var result = new BoundImpliesOperator(this.Syntax, left, right, constantValueOpt, type, this.HasErrors);
+                result.CopyAttributes(this);
+                return result;
+            }
+            return this;
+        }
+    }
+
+    internal sealed partial class BoundOldOperator : BoundExpression
+    {
+        public BoundOldOperator(SyntaxNode syntax, BoundExpression operand, TypeSymbol type, bool hasErrors = false)
+            : base(BoundKind.OldOperator, syntax, type, hasErrors || operand.HasErrors())
+        {
+
+            RoslynDebug.Assert(operand is object, "Field 'operand' cannot be null (make the type nullable in BoundNodes.xml to remove this check)");
+            RoslynDebug.Assert(type is object, "Field 'type' cannot be null (make the type nullable in BoundNodes.xml to remove this check)");
+
+            this.Operand = operand;
+        }
+
+        public new TypeSymbol Type => base.Type!;
+        public BoundExpression Operand { get; }
+
+        [DebuggerStepThrough]
+        public override BoundNode? Accept(BoundTreeVisitor visitor) => visitor.VisitOldOperator(this);
+
+        public BoundOldOperator Update(BoundExpression operand, TypeSymbol type)
+        {
+            if (operand != this.Operand || !TypeSymbol.Equals(type, this.Type, TypeCompareKind.ConsiderEverything))
+            {
+                var result = new BoundOldOperator(this.Syntax, operand, type, this.HasErrors);
                 result.CopyAttributes(this);
                 return result;
             }
@@ -9194,6 +9225,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                     return VisitUserDefinedConditionalLogicalOperator((BoundUserDefinedConditionalLogicalOperator)node, arg);
                 case BoundKind.ImpliesOperator:
                     return VisitImpliesOperator((BoundImpliesOperator)node, arg);
+                case BoundKind.OldOperator:
+                    return VisitOldOperator((BoundOldOperator)node, arg);
                 case BoundKind.CompoundAssignmentOperator:
                     return VisitCompoundAssignmentOperator((BoundCompoundAssignmentOperator)node, arg);
                 case BoundKind.AssignmentOperator:
@@ -9635,6 +9668,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         public virtual R VisitTupleBinaryOperator(BoundTupleBinaryOperator node, A arg) => this.DefaultVisit(node, arg);
         public virtual R VisitUserDefinedConditionalLogicalOperator(BoundUserDefinedConditionalLogicalOperator node, A arg) => this.DefaultVisit(node, arg);
         public virtual R VisitImpliesOperator(BoundImpliesOperator node, A arg) => this.DefaultVisit(node, arg);
+        public virtual R VisitOldOperator(BoundOldOperator node, A arg) => this.DefaultVisit(node, arg);
         public virtual R VisitCompoundAssignmentOperator(BoundCompoundAssignmentOperator node, A arg) => this.DefaultVisit(node, arg);
         public virtual R VisitAssignmentOperator(BoundAssignmentOperator node, A arg) => this.DefaultVisit(node, arg);
         public virtual R VisitDeconstructionAssignmentOperator(BoundDeconstructionAssignmentOperator node, A arg) => this.DefaultVisit(node, arg);
@@ -9877,6 +9911,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         public virtual BoundNode? VisitTupleBinaryOperator(BoundTupleBinaryOperator node) => this.DefaultVisit(node);
         public virtual BoundNode? VisitUserDefinedConditionalLogicalOperator(BoundUserDefinedConditionalLogicalOperator node) => this.DefaultVisit(node);
         public virtual BoundNode? VisitImpliesOperator(BoundImpliesOperator node) => this.DefaultVisit(node);
+        public virtual BoundNode? VisitOldOperator(BoundOldOperator node) => this.DefaultVisit(node);
         public virtual BoundNode? VisitCompoundAssignmentOperator(BoundCompoundAssignmentOperator node) => this.DefaultVisit(node);
         public virtual BoundNode? VisitAssignmentOperator(BoundAssignmentOperator node) => this.DefaultVisit(node);
         public virtual BoundNode? VisitDeconstructionAssignmentOperator(BoundDeconstructionAssignmentOperator node) => this.DefaultVisit(node);
@@ -10233,6 +10268,11 @@ namespace Microsoft.CodeAnalysis.CSharp
         {
             this.Visit(node.Left);
             this.Visit(node.Right);
+            return null;
+        }
+        public override BoundNode? VisitOldOperator(BoundOldOperator node)
+        {
+            this.Visit(node.Operand);
             return null;
         }
         public override BoundNode? VisitCompoundAssignmentOperator(BoundCompoundAssignmentOperator node)
@@ -11420,6 +11460,12 @@ namespace Microsoft.CodeAnalysis.CSharp
             BoundExpression right = (BoundExpression)this.Visit(node.Right);
             TypeSymbol? type = this.VisitType(node.Type);
             return node.Update(left, right, node.ConstantValueOpt, type);
+        }
+        public override BoundNode? VisitOldOperator(BoundOldOperator node)
+        {
+            BoundExpression operand = (BoundExpression)this.Visit(node.Operand);
+            TypeSymbol? type = this.VisitType(node.Type);
+            return node.Update(operand, type);
         }
         public override BoundNode? VisitCompoundAssignmentOperator(BoundCompoundAssignmentOperator node)
         {
@@ -13335,6 +13381,23 @@ namespace Microsoft.CodeAnalysis.CSharp
             else
             {
                 updatedNode = node.Update(left, right, node.ConstantValueOpt, node.Type);
+            }
+            return updatedNode;
+        }
+
+        public override BoundNode? VisitOldOperator(BoundOldOperator node)
+        {
+            BoundExpression operand = (BoundExpression)this.Visit(node.Operand);
+            BoundOldOperator updatedNode;
+
+            if (_updatedNullabilities.TryGetValue(node, out (NullabilityInfo Info, TypeSymbol? Type) infoAndType))
+            {
+                updatedNode = node.Update(operand, infoAndType.Type!);
+                updatedNode.TopLevelNullability = infoAndType.Info;
+            }
+            else
+            {
+                updatedNode = node.Update(operand, node.Type);
             }
             return updatedNode;
         }
@@ -15924,6 +15987,14 @@ namespace Microsoft.CodeAnalysis.CSharp
             new TreeDumperNode("left", null, new TreeDumperNode[] { Visit(node.Left, null) }),
             new TreeDumperNode("right", null, new TreeDumperNode[] { Visit(node.Right, null) }),
             new TreeDumperNode("constantValueOpt", node.ConstantValueOpt, null),
+            new TreeDumperNode("type", node.Type, null),
+            new TreeDumperNode("isSuppressed", node.IsSuppressed, null),
+            new TreeDumperNode("hasErrors", node.HasErrors, null)
+        }
+        );
+        public override TreeDumperNode VisitOldOperator(BoundOldOperator node, object? arg) => new TreeDumperNode("oldOperator", null, new TreeDumperNode[]
+        {
+            new TreeDumperNode("operand", null, new TreeDumperNode[] { Visit(node.Operand, null) }),
             new TreeDumperNode("type", node.Type, null),
             new TreeDumperNode("isSuppressed", node.IsSuppressed, null),
             new TreeDumperNode("hasErrors", node.HasErrors, null)
