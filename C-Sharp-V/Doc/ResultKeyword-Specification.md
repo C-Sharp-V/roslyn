@@ -107,6 +107,12 @@ If the method is *return-by-ref*, the `result` keyword is an alias to the refere
 
 If the method is *return-by-value*, `result` represents the returned value and its type is the same as the method's return type.
 
+#### Iterators
+
+An iterator, a method that contains `yield return` or `yield break`, follows the rules of its return type, as any other method: `result` represents the returned enumerable or enumerator. As with the `async` modifier, the use of `yield` is an implementation detail, invisible to the clients of the method: an iterator cannot be told apart from a method that returns the same sequence, for example with `return Items.Where(...)`.
+
+The postconditions of an iterator describe the state when the call returns. At that point, the body of the iterator has not run yet: it runs during the enumeration, which can happen later, partially, several times or never. A postcondition therefore cannot describe the elements of the sequence or the effects of the enumeration. The same rules apply to a `get` accessor that is an iterator, and to an `async` iterator that returns `IAsyncEnumerable<T>` or `IAsyncEnumerator<T>`, which is not a task type.
+
 ### Constructors
 
 An instance constructor has no return value, as a method that returns `void`: using the `result` keyword in the condition is an error, even if a parameter of the constructor or a member of the type is called `result`. The diagnostic reported is [CS0103][error-cs0103]. A postcondition of a constructor describes the created object, through its members.
