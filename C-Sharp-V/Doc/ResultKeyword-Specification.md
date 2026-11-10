@@ -85,7 +85,7 @@ Unlike `field`, `result` is not a contextual keyword outside conditions: `Syntax
 
 ## Semantics
 
-The type and validity of `result` depend on the member that the postcondition documents: a method, as described in [Methods](#methods), a constructor, as described in [Constructors](#constructors), or the accessors of a property or an indexer, as described in [Properties and indexers](#properties-and-indexers).
+The type and validity of `result` depend on the member that the postcondition documents: a method, as described in [Methods](#methods), a constructor, as described in [Constructors](#constructors), or the accessors of a property or an indexer, as described in [Properties and indexers](#properties-and-indexers). The value of the parameters in a postcondition is described in [Parameters](#parameters).
 
 ### Methods
 
@@ -154,6 +154,14 @@ Example:
 /// <postcondition condition="result >= 0">The number of items is not negative.</postcondition> // CS0103: the property has a set accessor
 public int Count { get; set => field = Math.Max(value, 0); }
 ```
+
+### Parameters
+
+This section applies to every postcondition, whether it uses `result` or not. It is informative for the compiler, which binds a parameter in a condition the same way in all cases: it defines the meaning of the postcondition, for developers and for verification tools.
+
+The value of a parameter in a postcondition depends on how the parameter is passed:
++ A parameter passed by value, including the implicit `value` parameter of a `set` or `init` accessor, designates its value on entry, even if the member assigns it. The parameter is a copy that the caller cannot see after the call, and a postcondition is a guarantee given to the caller: it refers to the value that the caller passed. In the example of [Constructors](#constructors), `Count == start` means that `Count` is the value passed as `start`, even if the constructor modifies `start` afterwards.
++ A parameter passed by reference, with `in`, `ref readonly`, `ref` or `out`, designates the variable of the caller, and its value on exit. The variable can change during the call, even for an `in` or `ref readonly` parameter, which the member cannot assign but can modify another way, for example through a field passed as the argument, as in `M(in Field)`.
 
 ## Scope and Effects
 
