@@ -256,7 +256,7 @@
     <PropertyGroup>
       <PackageDescription>
       $(PackageDescription)
-      More details at https://aka.ms/roslyn-packages
+      More details at https://github.com/C-Sharp-V/roslyn
       This package was built from the source at $(PrivateRepositoryUrl)/commit/$(SourceRevisionId).
       </PackageDescription>
     </PropertyGroup>

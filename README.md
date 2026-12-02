@@ -2,7 +2,31 @@
 
 This repository contains a fork of the .NET [Roslyn][] compiler. The README of the original repository is in [Roslyn.README.md](Roslyn.README.md).
 
-## Requirements
+If you're looking to *use* the C#V compiler in a project, see the section below. If you're looking to *build* the compiler, see [Requirements for building the compiler](#requirements-for-building-the-compiler) and the rest of this document.
+
+## Features
+
+In C#V, preconditions and postconditions describe code contracts, in the `<precondition>` and `<postcondition>` tags of documentation comments. The compiler adds:
+
++ The `result` keyword, the value returned by a method, in postconditions. Specification [here](/C-Sharp-V/Doc/ResultKeyword-Specification.md).
++ The `implies` operator: `a implies b` is `!a || b`. Specification [here](/C-Sharp-V/Doc/ImpliesOperator-Specification.md).
++ The `old` operator, the value of an expression when the method was entered, in postconditions. Specification [here](/C-Sharp-V/Doc/OldOperator-Specification.md).
+
+## Using the C#V compiler in a project
+
+The features that C#V adds to C# are listed in [New features](#new-features).
+
+Reference the package in the project file:
+
+```xml
+<PackageReference Include="C-Sharp-V.Compilers.Toolset" Version="5.7.0.5-dev" PrivateAssets="all" />
+```
+
+The package also sets the `build_with_csharpv` MSBuild property to `true`, and makes it visible to analyzers, so that the C#V analyzer knows the project is compiled with the C#V compiler. Nothing has to be added to the project for this.
+
+Visual Studio uses this compiler to build the project, but not in the editor: IntelliSense and live errors come from the compiler included in Visual Studio. New syntax is reported as an error in the editor even when the build succeeds.
+
+## Requirements for building the compiler
 
 You need to have Visual Studio 2026 installed, with the following components:
 + .NET Desktop Development
@@ -73,9 +97,9 @@ The results of the restore are kept: the .NET SDK in `.dotnet`, the build tools 
 
 Compiler servers started by a build or by the tests keep running for a few minutes and lock their files, so the batch file stops those that run from the `artifacts` folder before removing it. If some files still cannot be removed, close the programs that use them, such as Visual Studio, and run the batch file again.
 
-## How to use the compiler in a project
+## How to use a locally built package
 
-The batch file creates the `Microsoft.Net.Compilers.Toolset` package in `artifacts\packages\Release\Shipping`. A project that references this package is compiled with this compiler instead of the one of the .NET SDK, by `dotnet build` and by MSBuild.
+The batch file creates the `C-Sharp-V.Compilers.Toolset` package in `artifacts\packages\Release\Shipping`. A project that references this package is compiled with this compiler instead of the one of the .NET SDK, by `dotnet build` and by MSBuild.
 
 To create the package without running the tests, run this command from the repository folder:
 ```
@@ -94,13 +118,13 @@ Add a `nuget.config` file next to the project or its solution, with the folder o
 
 Then reference the package in the project file:
 ```xml
-<PackageReference Include="Microsoft.Net.Compilers.Toolset" Version="5.7.0.5-dev" PrivateAssets="all" />
+<PackageReference Include="C-Sharp-V.Compilers.Toolset" Version="5.7.0.5-dev" PrivateAssets="all" />
 ```
 
 The package also sets the `build_with_csharpv` MSBuild property to `true`, and makes it visible to analyzers, so that the C#V analyzer knows the project is compiled with the C#V compiler. Nothing has to be added to the project for this.
 
 Notes:
-+ The version of the package is set by `VersionPrefix` at the beginning of the batch file, followed by `-dev`. To publish a new package, increment the fourth part of `VersionPrefix`, then update the version in the projects that use it. NuGet keeps the first copy of a version it restores in its cache, so a package created again with the same version is not used: in that case, delete the `microsoft.net.compilers.toolset\<version>` folder of the NuGet cache (`D:\packages\nuget` if you moved it to the Dev Drive, `%USERPROFILE%\.nuget\packages` otherwise) before building the project. The compiler server of the package keeps running for a few minutes after a build and locks this folder: `dotnet build-server shutdown` does not stop it, so wait, or end the `dotnet.exe` process that runs `VBCSCompiler.dll` from this folder.
++ The version of the package is set by `VersionPrefix` at the beginning of the batch file, followed by `-dev`. To publish a new package, increment the fourth part of `VersionPrefix`, then update the version in the projects that use it. NuGet keeps the first copy of a version it restores in its cache, so a package created again with the same version is not used: in that case, delete the `c-sharp-v.compilers.toolset\<version>` folder of the NuGet cache (`D:\packages\nuget` if you moved it to the Dev Drive, `%USERPROFILE%\.nuget\packages` otherwise) before building the project. The compiler server of the package keeps running for a few minutes after a build and locks this folder: `dotnet build-server shutdown` does not stop it, so wait, or end the `dotnet.exe` process that runs `VBCSCompiler.dll` from this folder.
 + When the version of Roslyn changes after merging changes from the original repository (in `eng\Versions.props`), update the first three parts of `VersionPrefix`.
 + Visual Studio uses this compiler to build the project, but not in the editor: IntelliSense and live errors come from the compiler included in Visual Studio. New syntax is reported as an error in the editor even when the build succeeds.
 + To create a Debug package, which is slower but easier to debug, use `-configuration Debug` in the command. The package is then in `artifacts\packages\Debug\Shipping`.
@@ -110,13 +134,9 @@ Notes:
 This fork differs from the original repository in the following ways:
 + Additional files: this README, and the `BuildAndTestCompiler.bat` and `CleanCompilerBuild.bat` batch files that build, test and clean the compiler.
 + Tests that check the version of the compiler accept a four-part version, such as `5.7.0.1`. Roslyn uses three-part versions, and these tests failed with the version numbers of C#V.
++ The `Microsoft.Net.Compilers.Toolset` package is published as `C-Sharp-V.Compilers.Toolset`, with its own authors, copyright, icon, description and readme (`readme-short.md`).
 + The props files of the `Microsoft.Net.Compilers.Toolset` packages set the `build_with_csharpv` property and make it visible to analyzers, so that the C#V analyzer can detect the C#V compiler.
 + The changes described in [New features](#new-features).
-
-## New features
-
-+ The `result` keyword, as specified [here](/C-Sharp-V/Doc/ResultKeyword-Specification.md).
-+ The `implies` operator, as specified [here](/C-Sharp-V/Doc/ImpliesOperator-Specification.md).
 
 [Roslyn]: https://github.com/dotnet/roslyn
 [Dev Drive]: https://learn.microsoft.com/windows/dev-drive/
