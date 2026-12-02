@@ -4,14 +4,6 @@ This repository contains a fork of the .NET [Roslyn][] compiler. The README of t
 
 If you're looking to *use* the C#V compiler in a project, see the section below. If you're looking to *build* the compiler, see [Requirements for building the compiler](#requirements-for-building-the-compiler) and the rest of this document.
 
-## Features
-
-In C#V, preconditions and postconditions describe code contracts, in the `<precondition>` and `<postcondition>` tags of documentation comments. The compiler adds:
-
-+ The `result` keyword, the value returned by a method, in postconditions. Specification [here](/C-Sharp-V/Doc/ResultKeyword-Specification.md).
-+ The `implies` operator: `a implies b` is `!a || b`. Specification [here](/C-Sharp-V/Doc/ImpliesOperator-Specification.md).
-+ The `old` operator, the value of an expression when the method was entered, in postconditions. Specification [here](/C-Sharp-V/Doc/OldOperator-Specification.md).
-
 ## Using the C#V compiler in a project
 
 The features that C#V adds to C# are listed in [New features](#new-features).
@@ -25,6 +17,14 @@ Reference the package in the project file:
 The package also sets the `build_with_csharpv` MSBuild property to `true`, and makes it visible to analyzers, so that the C#V analyzer knows the project is compiled with the C#V compiler. Nothing has to be added to the project for this.
 
 Visual Studio uses this compiler to build the project, but not in the editor: IntelliSense and live errors come from the compiler included in Visual Studio. New syntax is reported as an error in the editor even when the build succeeds.
+
+### New features
+
+In C#V, preconditions and postconditions describe code contracts, in the `<precondition>` and `<postcondition>` tags of documentation comments. The compiler adds:
+
++ The `result` keyword, the value returned by a method, in postconditions. Specification [here](/C-Sharp-V/Doc/ResultKeyword-Specification.md).
++ The `implies` operator: `a implies b` is `!a || b`. Specification [here](/C-Sharp-V/Doc/ImpliesOperator-Specification.md).
++ The `old` operator, the value of an expression when the method was entered, in postconditions. Specification [here](/C-Sharp-V/Doc/OldOperator-Specification.md).
 
 ## Requirements for building the compiler
 
