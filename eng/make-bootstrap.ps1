@@ -49,7 +49,7 @@ try {
 
   if ($toolset -ieq "Default") {
     $projectPath = "src\NuGet\Microsoft.Net.Compilers.Toolset\AnyCpu\Microsoft.Net.Compilers.Toolset.Package.csproj"
-    $packageName = "Microsoft.Net.Compilers.Toolset"
+    $packageName = "C-Sharp-V.Compilers.Toolset"
   }
   elseif ($toolset -ieq "Framework") {
     $projectPath = "src\NuGet\Microsoft.Net.Compilers.Toolset\Framework\Microsoft.Net.Compilers.Toolset.Framework.Package.csproj"
