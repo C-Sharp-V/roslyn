@@ -134,7 +134,7 @@ Notes:
 This fork differs from the original repository in the following ways:
 + Additional files: this README, and the `BuildAndTestCompiler.bat` and `CleanCompilerBuild.bat` batch files that build, test and clean the compiler.
 + Tests that check the version of the compiler accept a four-part version, such as `5.7.0.1`. Roslyn uses three-part versions, and these tests failed with the version numbers of C#V.
-+ The `Microsoft.Net.Compilers.Toolset` package is published as `C-Sharp-V.Compilers.Toolset`, with its own authors, copyright, icon, description and readme (`readme-short.md`).
++ The `Microsoft.Net.Compilers.Toolset` package is published as `C-Sharp-V.Compilers.Toolset`, with its own authors, copyright, icon, description and readme (`README-short.md`).
 + The props files of the `Microsoft.Net.Compilers.Toolset` packages set the `build_with_csharpv` property and make it visible to analyzers, so that the C#V analyzer can detect the C#V compiler.
 + The changes described in [New features](#new-features).
 
