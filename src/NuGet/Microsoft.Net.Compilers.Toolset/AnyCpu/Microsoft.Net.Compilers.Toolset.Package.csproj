@@ -45,7 +45,7 @@
   <ItemGroup>
     <Content Include="build\**\*.*" PackagePath="build\" />
     <Content Include="buildMultiTargeting\**\*.*" PackagePath="buildMultiTargeting\" />
-    <None Include="readme-short.md" Pack="true" PackagePath="\" />
+    <None Include="README-short.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
   <Target Name="_GetFiles" DependsOnTargets="$(_InitializeArtifactsTargetName);Build">
