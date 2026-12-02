@@ -2,13 +2,18 @@
 <!-- Licensed to the .NET Foundation under one or more agreements. The .NET Foundation licenses this file to you under the MIT license. See the LICENSE file in the project root for more information. -->
 <Project>
   <PropertyGroup>
-    <Copyright>$(CopyrightMicrosoft)</Copyright>
+    <!-- C#V packages are not published by Microsoft: replace the Arcade defaults (authors, company, icon). -->
+    <Authors>David Le Bansais</Authors>
+    <Company>C-Sharp-V</Company>
+    <!-- Arcade forces Copyright to CopyrightMicrosoft in its targets, so the value is replaced at the source. -->
+    <CopyrightMicrosoft>$(CopyrightNetFoundation); © $(Authors)</CopyrightMicrosoft>
+    <PackageIconFullPath>$(MSBuildThisFileDirectory)..\..\C-Sharp-V\Assets\PackageIcon.png</PackageIconFullPath>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/dotnet/roslyn</PackageProjectUrl>
+    <PackageProjectUrl>https://github.com/C-Sharp-V/roslyn</PackageProjectUrl>
 
 
     <RepositoryUrl Condition="'$(RepositoryUrl)' == ''">$(PackageProjectUrl)</RepositoryUrl>
-    <PackageTags>Roslyn CodeAnalysis Compiler CSharp VB VisualBasic Parser Scanner Lexer Emit CodeGeneration Metadata IL Compilation Scripting Syntax Semantics</PackageTags>
+    <PackageTags>CSharpV Roslyn CodeAnalysis Compiler CSharp VB VisualBasic Parser Scanner Lexer Emit CodeGeneration Metadata IL Compilation Scripting Syntax Semantics</PackageTags>
     <ThirdPartyNoticesFilePath>$(MSBuildThisFileDirectory)..\..\src\NuGet\ThirdPartyNotices.rtf</ThirdPartyNoticesFilePath>
 
     <VSSDKTargetPlatformRegRootSuffix>RoslynDev</VSSDKTargetPlatformRegRootSuffix>
