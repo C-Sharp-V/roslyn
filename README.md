@@ -11,7 +11,7 @@ The features that C#V adds to C# are listed in [New features](#new-features).
 Reference the package in the project file:
 
 ```xml
-<PackageReference Include="C-Sharp-V.Compilers.Toolset" Version="5.7.0.5-dev" PrivateAssets="all" />
+<PackageReference Include="C-Sharp-V.Compilers.Toolset" Version="5.12.0.5-dev" PrivateAssets="all" />
 ```
 
 The package also sets the `build_with_csharpv` MSBuild property to `true`, and makes it visible to analyzers, so that the C#V analyzer knows the project is compiled with the C#V compiler. Nothing has to be added to the project for this.
