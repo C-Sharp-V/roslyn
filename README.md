@@ -18,6 +18,40 @@ The package also sets the `build_with_csharpv` MSBuild property to `true`, and m
 
 Visual Studio uses this compiler to build the project, but not in the editor: IntelliSense and live errors come from the compiler included in Visual Studio. New syntax is reported as an error in the editor even when the build succeeds.
 
+### Choosing the version
+
+There is one package for each Roslyn version shipped in a band of the .NET SDK: `5.3.0.N`, `5.6.0.N`, `5.9.0.N` and `5.12.0.N`. The fourth part `N` is the C#V feature level, the same in all of them: `5.6.0.5` and `5.12.0.5` contain the same C#V features.
+
+The package replaces the compiler, but the analyzers and source generators still come from the .NET SDK. An analyzer or a generator built against a more recent Roslyn than the compiler does not run, and the build reports warning CS9057. Choose the package from the SDK that builds the project, with `global.json` or the most recent SDK installed:
+
+| .NET SDK | Roslyn of the SDK | Package |
+|---|---|---|
+| 10.0.1xx | 5.0 | `5.3.0.N` |
+| 10.0.2xx | 5.3 | `5.3.0.N` |
+| 10.0.3xx | 5.6 | `5.6.0.N` |
+| 10.0.4xx | 5.9 | `5.9.0.N` |
+| 11.0.1xx (Visual Studio 18.12) | 5.12 | `5.12.0.N` |
+
+All these versions compile C# 14 and target .NET 10. Visual Studio builds with the same SDK as `dotnet build`, so both choose the same package.
+
+The project can choose the package itself from the version of the SDK, in the project file or in `Directory.Build.targets`:
+
+```xml
+<PropertyGroup>
+  <CSharpVCompilerVersion Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0.100'))">5.12.0.5</CSharpVCompilerVersion>
+  <CSharpVCompilerVersion Condition="'$(CSharpVCompilerVersion)' == '' and $([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '10.0.400'))">5.9.0.5</CSharpVCompilerVersion>
+  <CSharpVCompilerVersion Condition="'$(CSharpVCompilerVersion)' == '' and $([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '10.0.300'))">5.6.0.5</CSharpVCompilerVersion>
+  <CSharpVCompilerVersion Condition="'$(CSharpVCompilerVersion)' == ''">5.3.0.5</CSharpVCompilerVersion>
+</PropertyGroup>
+
+<ItemGroup>
+  <PackageReference Include="C-Sharp-V.Compilers.Toolset" Version="$(CSharpVCompilerVersion)-dev" PrivateAssets="all" />
+</ItemGroup>
+```
+
++ Machines with different SDKs restore different packages. A `packages.lock.json` then differs between them, and a restore in locked mode fails: pin the SDK in `global.json` to avoid it.
++ An SDK more recent than the table, such as 11.0.2xx, gets the last package of the list. If a generator of that SDK reports CS9057, a package for its Roslyn version is needed.
+
 ### New features
 
 In C#V, preconditions and postconditions describe code contracts, in the `<precondition>` and `<postcondition>` tags of documentation comments. The compiler adds:
